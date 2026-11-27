@@ -4,7 +4,7 @@ import { persist } from "zustand/middleware";
 import { bus } from "../os/bus";
 import { idbStorage } from "../os/persist";
 import { useSystem } from "../os/store";
-import type { ProfileId } from "../os/types";
+import type { Path, ProfileId } from "../os/types";
 
 /*
  * Real OpenPGP (openpgp.js), with one keyring per lab profile and a shared mock key server (keys.lab).
@@ -45,7 +45,13 @@ export const useKeyring = create<KeyringState>()(
         set((s) => ({ rings: { ...s.rings, [profile]: (s.rings[profile] ?? []).filter((k) => k.fingerprint !== fingerprint) } })),
       publish: (key) => set((s) => ({ keyserver: { ...s.keyserver, [key.fingerprint]: { ...key, privateArmored: undefined } } })),
     }),
-    { name: "lab:keyring", storage: idbStorage(), version: 1 },
+    {
+      name: "lab:keyring",
+      storage: idbStorage(),
+      version: 1,
+      // Only data: IndexedDB's structured clone can't store the action functions.
+      partialize: (s) => ({ rings: s.rings, keyserver: s.keyserver }) as unknown as KeyringState,
+    },
   ),
 );
 
@@ -86,11 +92,11 @@ export const pgp = {
     );
   },
 
-  async generate(name: string, email: string, profile: ProfileId = current()): Promise<StoredKey> {
+  async generate(name: string, email: string, profile: ProfileId = current(), opts: { comment?: string } = {}): Promise<StoredKey> {
     const { privateKey } = await openpgp.generateKey({
       type: "ecc",
       curve: "curve25519Legacy",
-      userIDs: [{ name, email }],
+      userIDs: [opts.comment ? { name, email, comment: opts.comment } : { name, email }],
       format: "object",
     });
     const stored = await toStored(privateKey);
@@ -118,20 +124,22 @@ export const pgp = {
     return secret ? key.privateArmored! : key.publicArmored;
   },
 
+  /** Publish to keys.lab. Emits {type:"custom", name:"keyserver:published", data:{fingerprint,userId}}. */
   publish(key: StoredKey) {
     useKeyring.getState().publish(key);
+    bus.emit({ type: "custom", name: "keyserver:published", data: { fingerprint: key.fingerprint, userId: key.userId } });
   },
 
   keyserver(): StoredKey[] {
     return Object.values(useKeyring.getState().keyserver);
   },
 
-  async encryptSymmetric(data: Uint8Array, passphrase: string, armor = false): Promise<Uint8Array | string> {
+  async encryptSymmetric(data: Uint8Array, passphrase: string, armor = false, path?: Path): Promise<Uint8Array | string> {
     const message = await openpgp.createMessage({ binary: data });
     const out = armor
       ? await openpgp.encrypt({ message, passwords: [passphrase], format: "armored" })
       : await openpgp.encrypt({ message, passwords: [passphrase], format: "binary" });
-    bus.emit({ type: "gpg:encrypted", mode: "symmetric" });
+    bus.emit({ type: "gpg:encrypted", mode: "symmetric", path });
     return out as Uint8Array | string;
   },
 
@@ -139,7 +147,7 @@ export const pgp = {
   async encryptTo(
     data: Uint8Array,
     recipients: StoredKey[],
-    opts: { armor?: boolean; signWith?: StoredKey } = {},
+    opts: { armor?: boolean; signWith?: StoredKey; path?: Path } = {},
   ): Promise<Uint8Array | string> {
     const message = await openpgp.createMessage({ binary: data });
     const encryptionKeys = await Promise.all(recipients.map((r) => openpgp.readKey({ armoredKey: r.publicArmored })));
@@ -150,7 +158,7 @@ export const pgp = {
     const out = opts.armor
       ? await openpgp.encrypt({ ...base, format: "armored" })
       : await openpgp.encrypt({ ...base, format: "binary" });
-    bus.emit({ type: "gpg:encrypted", mode: "public", recipients: recipients.map((r) => r.userId) });
+    bus.emit({ type: "gpg:encrypted", mode: "public", path: opts.path, recipients: recipients.map((r) => r.userId) });
     return out as Uint8Array | string;
   },
 
@@ -175,7 +183,7 @@ export const pgp = {
    */
   async decrypt(
     data: Uint8Array,
-    opts: { passphrase?: string; profile?: ProfileId } = {},
+    opts: { passphrase?: string; profile?: ProfileId; path?: Path } = {},
   ): Promise<{ data: Uint8Array; mode: "symmetric" | "public"; signer?: string; signatureOk?: boolean }> {
     const profile = opts.profile ?? current();
     const message = isArmored(data)
@@ -200,10 +208,10 @@ export const pgp = {
         signer = ring(profile).find((k) => k.fingerprint.endsWith(kid))?.userId ?? `unknown key ${kid}`;
         signatureOk = await sig.verified.then(() => true).catch(() => false);
       }
-      bus.emit({ type: "gpg:decrypted", mode, ok: true });
+      bus.emit({ type: "gpg:decrypted", mode, ok: true, path: opts.path });
       return { data: result.data as Uint8Array, mode, signer, signatureOk };
     } catch (e) {
-      bus.emit({ type: "gpg:decrypted", mode, ok: false });
+      bus.emit({ type: "gpg:decrypted", mode, ok: false, path: opts.path });
       const msg = String((e as Error).message ?? e);
       if (mode === "symmetric") throw new Error("decryption failed: bad passphrase");
       if (/no decryption key|Session key decryption failed|Error decrypting/i.test(msg))
@@ -212,22 +220,52 @@ export const pgp = {
     }
   },
 
-  async signDetached(data: Uint8Array, key: StoredKey, armor = true): Promise<Uint8Array | string> {
+  async signDetached(data: Uint8Array, key: StoredKey, armor = true, path?: Path): Promise<Uint8Array | string> {
     const signingKeys = await openpgp.readPrivateKey({ armoredKey: key.privateArmored! });
     const message = await openpgp.createMessage({ binary: data });
     const out = armor
       ? await openpgp.sign({ message, signingKeys, detached: true, format: "armored" })
       : await openpgp.sign({ message, signingKeys, detached: true, format: "binary" });
-    bus.emit({ type: "gpg:signed", detached: true });
+    bus.emit({ type: "gpg:signed", detached: true, path });
     return out as Uint8Array | string;
   },
 
-  async clearsign(text: string, key: StoredKey): Promise<string> {
+  async clearsign(text: string, key: StoredKey, path?: Path): Promise<string> {
     const signingKeys = await openpgp.readPrivateKey({ armoredKey: key.privateArmored! });
     const message = await openpgp.createCleartextMessage({ text });
     const out = await openpgp.sign({ message, signingKeys, format: "armored" });
-    bus.emit({ type: "gpg:signed", detached: false });
+    bus.emit({ type: "gpg:signed", detached: false, path });
     return out;
+  },
+
+  /** Inline-signed message (gpg --sign): the data and its signature in one OpenPGP message. */
+  async signInline(data: Uint8Array, key: StoredKey, armor = false, path?: Path): Promise<Uint8Array | string> {
+    const signingKeys = await openpgp.readPrivateKey({ armoredKey: key.privateArmored! });
+    const message = await openpgp.createMessage({ binary: data });
+    const out = armor
+      ? await openpgp.sign({ message, signingKeys, format: "armored" })
+      : await openpgp.sign({ message, signingKeys, format: "binary" });
+    bus.emit({ type: "gpg:signed", detached: false, path });
+    return out as Uint8Array | string;
+  },
+
+  /** Verify an inline-signed (not encrypted) message. Returns the signed data too. */
+  async verifyInline(signed: Uint8Array, profile: ProfileId = current(), path?: Path) {
+    const message = isArmored(signed)
+      ? await openpgp.readMessage({ armoredMessage: new TextDecoder().decode(signed) })
+      : await openpgp.readMessage({ binaryMessage: signed });
+    const keyId = message.getSigningKeyIDs()[0]?.toHex().toUpperCase() ?? "";
+    const signerKey = ring(profile).find((k) => k.fingerprint.endsWith(keyId));
+    const verificationKeys = signerKey ? [await openpgp.readKey({ armoredKey: signerKey.publicArmored })] : [];
+    const result = await openpgp.verify({ message, verificationKeys, format: "binary", expectSigned: false });
+    const data = result.data as Uint8Array;
+    if (!signerKey) {
+      bus.emit({ type: "gpg:verified", ok: false, path });
+      return { ok: false, keyId, data, reason: "No public key" };
+    }
+    const ok = await result.signatures[0].verified.then(() => true).catch(() => false);
+    bus.emit({ type: "gpg:verified", ok, signer: signerKey.userId, path });
+    return { ok, keyId, signer: signerKey.userId, data, reason: ok ? undefined : "BAD signature" };
   },
 
   /** Verify a detached signature (armored or binary) over data with the keys in the profile's keyring. */
@@ -235,6 +273,7 @@ export const pgp = {
     data: Uint8Array,
     signature: Uint8Array,
     profile: ProfileId = current(),
+    path?: Path,
   ): Promise<{ ok: boolean; signer?: string; keyId: string; reason?: string }> {
     const sig = isArmored(signature)
       ? await openpgp.readSignature({ armoredSignature: new TextDecoder().decode(signature) })
@@ -242,27 +281,30 @@ export const pgp = {
     const keyId = sig.getSigningKeyIDs()[0]?.toHex().toUpperCase() ?? "";
     const signerKey = ring(profile).find((k) => k.fingerprint.endsWith(keyId));
     if (!signerKey) {
-      bus.emit({ type: "gpg:verified", ok: false });
+      bus.emit({ type: "gpg:verified", ok: false, path });
       return { ok: false, keyId, reason: "No public key" };
     }
     const verificationKeys = await openpgp.readKey({ armoredKey: signerKey.publicArmored });
     const message = await openpgp.createMessage({ binary: data });
     const result = await openpgp.verify({ message, signature: sig, verificationKeys });
     const ok = await result.signatures[0].verified.then(() => true).catch(() => false);
-    bus.emit({ type: "gpg:verified", ok, signer: signerKey.userId });
+    bus.emit({ type: "gpg:verified", ok, signer: signerKey.userId, path });
     return { ok, signer: signerKey.userId, keyId, reason: ok ? undefined : "BAD signature" };
   },
 
   /** Verify a clearsigned text. Returns the signed text too. */
-  async verifyClearsigned(armored: string, profile: ProfileId = current()) {
+  async verifyClearsigned(armored: string, profile: ProfileId = current(), path?: Path) {
     const message = await openpgp.readCleartextMessage({ cleartextMessage: armored });
     const keyId = message.getSigningKeyIDs()[0]?.toHex().toUpperCase() ?? "";
     const signerKey = ring(profile).find((k) => k.fingerprint.endsWith(keyId));
-    if (!signerKey) return { ok: false, keyId, text: message.getText(), reason: "No public key" };
+    if (!signerKey) {
+      bus.emit({ type: "gpg:verified", ok: false, path });
+      return { ok: false, keyId, text: message.getText(), reason: "No public key" };
+    }
     const verificationKeys = await openpgp.readKey({ armoredKey: signerKey.publicArmored });
     const result = await openpgp.verify({ message, verificationKeys });
     const ok = await result.signatures[0].verified.then(() => true).catch(() => false);
-    bus.emit({ type: "gpg:verified", ok, signer: signerKey.userId });
+    bus.emit({ type: "gpg:verified", ok, signer: signerKey.userId, path });
     return { ok, keyId, signer: signerKey.userId, text: message.getText(), reason: ok ? undefined : "BAD signature" };
   },
 };

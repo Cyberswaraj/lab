@@ -1,0 +1,8 @@
+.texteditor { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.texteditor-warn { padding: 0.6rem 0.75rem 0; }
+.texteditor-link { background: none; border: 0; padding: 0; color: var(--highlight); text-decoration: underline; }
+.texteditor-area { flex: 1; min-height: 0; resize: none; border: 0; outline: none; padding: 0.9rem 1rem; background: var(--surface-2); color: var(--text); font-family: var(--mono); font-size: 0.88rem; line-height: 1.6; tab-size: 2; }
+.texteditor-area.is-binary { color: var(--text-muted); word-break: break-all; }
+.texteditor-area::placeholder { color: var(--text-faint); }
+.texteditor-path { font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.texteditor-area:focus-visible { outline: none; }

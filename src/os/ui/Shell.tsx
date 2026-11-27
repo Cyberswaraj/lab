@@ -1,27 +1,61 @@
-import { useEffect, useRef } from "react";
-import { os, useProfile, useToasts } from "../api";
+import { useEffect, useState, type MouseEvent as RMouseEvent, type ReactNode } from "react";
+import { os, useFiles, useProfile, useProfiles, useToasts } from "../api";
+import { useHydrated } from "../boot";
+import { useLessons } from "../lessons";
 import { resetLab } from "../persist";
 import { apps, appById } from "../registry";
-import { useWindows, type WindowState } from "../windows";
+import { useSystem } from "../store";
+import { activeWindowId, useWindows } from "../windows";
 import { LessonsSidebar } from "./LessonsSidebar";
+import { Avatar, Icon, dialog, fileIcon, openMenu, type MenuItem } from "./kit";
+import { LoginScreen, Logo, openCreateUserDialog } from "./Login";
+import { OverlayLayer } from "./overlays";
+import { Window } from "./Window";
+import "../../styles/kit.css";
+import "../../styles/login.css";
 
-/*
- * Minimal working shell (desktop, windows, dock, top bar, toasts, lessons sidebar).
- * The core-os workstream owns this folder and replaces the look; keep the behaviour.
- */
+/* The shell: top bar, desktop (icons + windows), dock, lessons sidebar, toasts. Login screen until someone logs in. */
 
 export function Shell() {
+  const ready = useHydrated();
+  const profile = useSystem((s) => s.profile);
+  let body;
+  if (!ready)
+    body = (
+      <div className="boot">
+        <Logo size={44} />
+      </div>
+    );
+  else if (!profile) body = <LoginScreen />;
+  else body = <Desktop key={profile} />;
+  return (
+    <>
+      {body}
+      <Toasts />
+      <OverlayLayer />
+      <div className="narrow-notice">
+        <Logo size={40} />
+        <p>The lab needs a wider screen. Use a laptop, or make this window wider.</p>
+      </div>
+    </>
+  );
+}
+
+const selListeners = new Set<(v: string | null) => void>();
+const setDesktopSel = (v: string | null) => selListeners.forEach((l) => l(v));
+
+function Desktop() {
   const windows = useWindows((s) => s.windows);
+  const active = activeWindowId(windows);
   return (
     <div className="os">
       <TopBar />
       <div className="os-body">
-        <main className="desktop">
+        <main className="desktop" onPointerDown={(e) => e.target === e.currentTarget && setDesktopSel(null)}>
           <DesktopIcons />
           {windows.map((w) => (
-            <Window key={w.id} w={w} />
+            <Window key={w.id} w={w} active={w.id === active} />
           ))}
-          <Toasts />
         </main>
         <LessonsSidebar />
       </div>
@@ -30,154 +64,203 @@ export function Shell() {
   );
 }
 
+/* ------------------------------------------------------------------ */
+
 function TopBar() {
   const profile = useProfile();
+  const users = useProfiles();
+  const windows = useWindows((s) => s.windows);
+  const activeId = activeWindowId(windows);
+  const activeApp = appById(windows.find((w) => w.id === activeId)?.appId ?? "");
+  const lessonsOpen = useLessons((s) => s.open);
+
+  const userMenu = (el: HTMLElement) => {
+    const others = users.filter((u) => u.id !== profile.id);
+    const items: MenuItem[] = [
+      {
+        header: (
+          <span className="topbar-menu-who">
+            <Avatar profile={profile} size={32} />
+            <span>
+              <strong>{profile.name}</strong>
+              <span className="topbar-menu-email">{profile.email}</span>
+            </span>
+          </span>
+        ),
+      },
+      { divider: true },
+      ...(others.length
+        ? [
+            { header: "Switch user" } as MenuItem,
+            ...others.map((u) => ({ label: u.name, hint: u.id, icon: <Avatar profile={u} size={18} />, onClick: () => os.switchProfile(u.id) })),
+          ]
+        : []),
+      { label: "Create another user…", icon: <Icon.userPlus />, onClick: () => void openCreateUserDialog() },
+      { label: "Log out", icon: <Icon.logout />, onClick: () => os.logout() },
+      { divider: true },
+      {
+        label: "Reset lab…",
+        icon: <Icon.reset />,
+        danger: true,
+        onClick: async () => {
+          const ok = await dialog.confirm({
+            title: "Reset the whole lab?",
+            body: "All users, files, keys, mail, wallets and lesson progress in this browser are deleted. This cannot be undone.",
+            confirmLabel: "Reset everything",
+            danger: true,
+          });
+          if (ok) void resetLab();
+        },
+      },
+    ];
+    openMenu(el, items);
+  };
+
   return (
     <header className="topbar">
-      <span className="topbar-brand">Cyberswaraj Lab</span>
+      <span className="topbar-brand">
+        <Logo size={18} />
+        Cyberswaraj Lab
+      </span>
+      {activeApp && <span className="topbar-app">{activeApp.name}</span>}
       <span className="topbar-spacer" />
-      <label className="topbar-profile">
-        <span className="avatar" style={{ background: profile.colour }}>
-          {profile.name[0]}
-        </span>
-        <select value={profile.id} onChange={(e) => os.switchProfile(e.target.value as typeof profile.id)}>
-          {os.profiles().map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Clock />
       <button
-        className="topbar-reset"
-        onClick={() => {
-          if (confirm("Reset the lab? Files, keys, mail and lesson progress in this browser are deleted.")) void resetLab();
-        }}
+        className={`topbar-btn${lessonsOpen ? " is-active" : ""}`}
+        onClick={() => useLessons.getState().setOpen(!lessonsOpen)}
+        title={lessonsOpen ? "Hide lessons" : "Show lessons"}
       >
-        Reset lab
+        <Icon.book /> Lessons
+      </button>
+      <button className="topbar-user" onClick={(e) => userMenu(e.currentTarget)} aria-label="User menu">
+        <Avatar profile={profile} size={22} />
+        <span>{profile.name}</span>
+        <Icon.chevronDown />
       </button>
     </header>
   );
 }
 
+function Clock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <span className="topbar-clock">
+      {now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}{" "}
+      <strong>{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</strong>
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Desktop icons: Home, apps, then whatever is in ~/Desktop             */
+/* ------------------------------------------------------------------ */
+
 function DesktopIcons() {
+  const [sel, setSel] = useState<string | null>(null);
+  useEffect(() => {
+    selListeners.add(setSel);
+    return () => void selListeners.delete(setSel);
+  }, []);
+  useFiles();
+  const home = os.fs.home();
+  const deskDir = `${home}/Desktop`;
+  const deskFiles = os.fs.exists(deskDir) ? os.fs.list(deskDir) : [];
+  const item = (key: string, icon: ReactNode, label: string, open: () => void, onMenu?: (e: RMouseEvent) => void) => (
+    <button
+      key={key}
+      className={`desktop-icon${sel === key ? " is-selected" : ""}`}
+      onClick={() => setSel(key)}
+      onDoubleClick={open}
+      onKeyDown={(e) => e.key === "Enter" && open()}
+      onContextMenu={onMenu}
+      title={`${label} (double-click to open)`}
+    >
+      <span className="desktop-icon-glyph">{icon}</span>
+      <span className="desktop-icon-label">{label}</span>
+    </button>
+  );
   return (
     <div className="desktop-icons">
-      {apps
-        .filter((a) => a.inDock !== false)
-        .map((a) => (
-          <button key={a.id} className="desktop-icon" onDoubleClick={() => os.openApp(a.id)}>
-            <span className="desktop-icon-glyph">{a.icon}</span>
-            <span>{a.name}</span>
-          </button>
-        ))}
+      {item("home", <Icon.home />, "Home", () => os.openApp("files", { path: home }))}
+      {apps.filter((a) => a.inDock !== false && a.id !== "files").map((a) => item(`app:${a.id}`, a.icon, a.name, () => os.openApp(a.id)))}
+      {deskFiles.map((e) =>
+        item(
+          e.path,
+          e.kind === "dir" ? <Icon.folder /> : fileIcon(e.path, e.data),
+          e.name,
+          () => os.openFile(e.path),
+          (ev) =>
+            openMenu(ev, [
+              { label: "Open", icon: <Icon.open />, onClick: () => os.openFile(e.path) },
+              { label: "Show in Files", icon: <Icon.folder />, onClick: () => os.openApp("files", { path: deskDir, select: e.path }) },
+            ]),
+        ),
+      )}
     </div>
   );
 }
 
+/* ------------------------------------------------------------------ */
+
 function Dock() {
   const windows = useWindows((s) => s.windows);
+  const active = activeWindowId(windows);
   return (
-    <nav className="dock">
-      {apps
-        .filter((a) => a.inDock !== false)
-        .map((a) => {
-          const open = windows.filter((w) => w.appId === a.id);
-          return (
-            <button
-              key={a.id}
-              className={`dock-item${open.length ? " is-open" : ""}`}
-              title={a.name}
-              onClick={() => {
-                const top = [...open].sort((x, y) => y.z - x.z)[0];
-                if (top) useWindows.getState().focus(top.id);
-                else os.openApp(a.id);
-              }}
-            >
-              {a.icon}
-            </button>
-          );
-        })}
-    </nav>
-  );
-}
-
-function Window({ w }: { w: WindowState }) {
-  const app = appById(w.appId)!;
-  const wm = useWindows.getState;
-  const drag = useRef<{ dx: number; dy: number; mode: "move" | "resize" } | null>(null);
-
-  useEffect(() => {
-    const move = (e: PointerEvent) => {
-      const d = drag.current;
-      if (!d) return;
-      if (d.mode === "move") wm().update(w.id, { x: Math.max(0, e.clientX - d.dx), y: Math.max(0, e.clientY - d.dy) });
-      else wm().update(w.id, { width: Math.max(320, e.clientX - d.dx), height: Math.max(200, e.clientY - d.dy) });
-    };
-    const up = () => (drag.current = null);
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    return () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-  }, [w.id, wm]);
-
-  if (w.minimized) return null;
-  const style = w.maximized
-    ? { left: 0, top: 0, width: "100%", height: "100%", zIndex: w.z }
-    : { left: w.x, top: w.y, width: w.width, height: w.height, zIndex: w.z };
-  const Comp = app.component;
-  return (
-    <section className="window" style={style} onPointerDown={() => wm().focus(w.id)}>
-      <header
-        className="window-title"
-        onPointerDown={(e) => {
-          if ((e.target as HTMLElement).closest("button")) return;
-          drag.current = { dx: e.clientX - w.x, dy: e.clientY - w.y, mode: "move" };
-        }}
-        onDoubleClick={() => wm().update(w.id, { maximized: !w.maximized })}
-      >
-        <span className="window-icon">{app.icon}</span>
-        <span className="window-name">{w.title}</span>
-        <button aria-label="Minimise" onClick={() => wm().update(w.id, { minimized: true })}>
-          –
-        </button>
-        <button aria-label="Maximise" onClick={() => wm().update(w.id, { maximized: !w.maximized })}>
-          □
-        </button>
-        <button aria-label="Close" onClick={() => wm().close(w.id)}>
-          ×
-        </button>
-      </header>
-      <div className="window-body">
-        <Comp
-          windowId={w.id}
-          args={w.args}
-          setTitle={(title) => wm().update(w.id, { title })}
-          close={() => wm().close(w.id)}
-        />
+    <nav className="dock" aria-label="Dock">
+      <div className="dock-inner">
+        {apps
+          .filter((a) => a.inDock !== false)
+          .map((a) => {
+            const open = windows.filter((w) => w.appId === a.id);
+            const top = [...open].sort((x, y) => y.z - x.z)[0];
+            const click = () => {
+              const wm = useWindows.getState();
+              if (!top) os.openApp(a.id);
+              else if (top.id === active && !top.minimized) wm.update(top.id, { minimized: true });
+              else wm.focus(top.id);
+            };
+            const menu = (e: RMouseEvent) =>
+              openMenu(e, [
+                { header: a.name },
+                { label: "New window", icon: <Icon.plus />, onClick: () => os.openApp(a.id), disabled: !!a.singleInstance && !!top },
+                ...open.map((w) => ({ label: w.title, icon: a.icon, onClick: () => useWindows.getState().focus(w.id) })),
+                ...(open.length
+                  ? [
+                      { divider: true },
+                      { label: open.length > 1 ? "Close all" : "Close", icon: <Icon.close />, onClick: () => open.forEach((w) => useWindows.getState().close(w.id)) },
+                    ]
+                  : []),
+              ]);
+            return (
+              <button
+                key={a.id}
+                className={`dock-item${open.length ? " is-open" : ""}${top && top.id === active ? " is-active" : ""}`}
+                onClick={click}
+                onContextMenu={menu}
+                aria-label={a.name}
+              >
+                {a.icon}
+                <span className="dock-tip">{a.name}</span>
+              </button>
+            );
+          })}
       </div>
-      {!w.maximized && (
-        <div
-          className="window-resize"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            drag.current = { dx: e.clientX - w.width, dy: e.clientY - w.height, mode: "resize" };
-          }}
-        />
-      )}
-    </section>
+    </nav>
   );
 }
 
 function Toasts() {
   const toasts = useToasts((s) => s.toasts);
   return (
-    <div className="toasts">
+    <div className="toasts" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className={`toast toast-${t.kind}`}>
-          {t.text}
+          <span className="toast-icon">{t.kind === "success" ? <Icon.checkCircle /> : t.kind === "error" ? <Icon.xCircle /> : <Icon.info />}</span>
+          <span>{t.text}</span>
         </div>
       ))}
     </div>

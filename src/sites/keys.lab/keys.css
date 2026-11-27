@@ -1,0 +1,49 @@
+/* keys.lab: a plain, utilitarian key server (amber accent). */
+.keys { min-height: 100%; background: var(--bg); color: var(--text); }
+.keys code, .keys pre { font-family: var(--mono); }
+.keys-muted { color: var(--text-muted); font-size: 0.9rem; }
+
+.keys-head { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 2.5rem; border-bottom: 1px solid var(--line); background: var(--surface); }
+.keys-brand { display: flex; align-items: center; gap: 0.5rem; font-family: var(--mono); font-weight: 700; font-size: 1.1rem; color: var(--highlight); }
+.keys-brand span { color: var(--text); }
+.keys-dot { color: var(--highlight) !important; }
+
+.keys-main { max-width: 980px; margin: 0 auto; padding: 2rem 2.5rem 3rem; display: flex; flex-direction: column; gap: 1.25rem; }
+.keys-hero h1 { margin: 0 0 0.5rem; font-size: 1.9rem; letter-spacing: -0.02em; }
+.keys-hero p { margin: 0 0 1rem; color: var(--text-muted); max-width: 62ch; line-height: 1.55; }
+.keys-search { width: 100%; padding: 0.8rem 1rem; font: inherit; font-size: 1rem; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); outline: none; }
+.keys-search:focus { border-color: var(--highlight); box-shadow: 0 0 0 3px var(--highlight-soft); }
+
+.keys-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem 1.5rem; }
+.keys-card h2 { margin: 0 0 0.9rem; font-size: 1.05rem; }
+
+.keys-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.keys-row { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+.keys-row.is-official { border-color: color-mix(in srgb, var(--highlight) 45%, var(--line)); }
+.keys-row-main { display: grid; grid-template-columns: auto minmax(10rem, 1fr) auto auto; align-items: center; gap: 1rem; padding: 0.7rem 0.9rem; }
+.keys-row-icon { color: var(--highlight); display: grid; }
+.keys-row-who { display: flex; flex-direction: column; min-width: 0; }
+.keys-row-who strong { font-weight: 600; }
+.keys-row-who span { color: var(--text-muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; }
+.keys-row-fp { font-family: var(--mono); font-size: 0.78rem; color: var(--text-muted); max-width: 25ch; line-height: 1.45; }
+.keys-row-actions { display: flex; gap: 0.4rem; }
+.keys-row-detail { border-top: 1px solid var(--line); padding: 0.7rem 0.9rem; }
+.keys-row-detail p { margin: 0 0 0.5rem; font-size: 0.85rem; color: var(--text-muted); }
+.keys-row-detail pre { margin: 0; max-height: 14rem; overflow: auto; font-size: 0.75rem; padding: 0.7rem; background: var(--bg); border-radius: var(--radius-sm); color: var(--text-muted); }
+.keys-tag { margin-left: 0.4rem; padding: 0.05rem 0.45rem; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--highlight); background: var(--highlight-soft); border-radius: 999px; vertical-align: middle; }
+
+.keys-btn { font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.45rem 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--highlight); background: var(--highlight); color: var(--pupil); cursor: pointer; white-space: nowrap; }
+.keys-btn:hover { filter: brightness(1.08); }
+.keys-btn-ghost { background: transparent; color: var(--text); border-color: var(--line-strong); }
+.keys-btn-ghost:hover { background: var(--hover); }
+
+.keys-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.9rem; }
+.keys-mine p { margin: 0; font-size: 0.9rem; }
+.keys-textarea { width: 100%; min-height: 8rem; margin-top: 0.5rem; padding: 0.7rem; font-family: var(--mono); font-size: 0.8rem; color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); resize: vertical; outline: none; }
+.keys-textarea:focus { border-color: var(--highlight); }
+.keys-upload-foot { display: flex; align-items: center; gap: 0.9rem; margin-top: 0.7rem; }
+.keys-msg { font-size: 0.88rem; }
+.keys-msg.is-ok { color: var(--ok); }
+.keys-msg.is-bad { color: var(--bad); }
+.keys-how p { margin: 0 0 0.5rem; color: var(--text-muted); }
+.keys-how pre { margin: 0; padding: 0.8rem 1rem; background: var(--bg); border-radius: var(--radius-sm); font-size: 0.85rem; }

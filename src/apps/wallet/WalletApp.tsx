@@ -25,7 +25,9 @@ export function WalletApp({ setTitle }: AppProps) {
   const saved = useWallet((s) => s.wallets[me.id]);
   const [mode, setMode] = useState<"start" | "create" | "restore">("start");
 
-  useEffect(() => setTitle(`Wallet — ${me.name}`), [me.name, setTitle]);
+  // Depend on the text only: setTitle is a new function on every render of the window.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setTitle(`Wallet — ${me.name}`), [me.name]);
 
   if (saved) return <WalletHome me={me} mnemonic={saved.mnemonic} restored={saved.restored} />;
   if (mode === "create") return <CreateFlow me={me} onCancel={() => setMode("start")} />;
@@ -274,7 +276,10 @@ function RestoreFlow({ me, onCancel }: { me: Profile; onCancel(): void }) {
 function WalletHome({ me, mnemonic, restored }: { me: Profile; mnemonic: string; restored: boolean }) {
   const keys = useMemo(() => deriveWallet(mnemonic, 5), [mnemonic]);
   const [tab, setTab] = useState<Tab>("addresses");
-  const twins = useWallet((s) => Object.entries(s.wallets).filter(([u, w]) => u !== me.id && w.fingerprint === keys.fingerprint).map(([u]) => u));
+  const wallets = useWallet((s) => s.wallets);
+  const twins = Object.entries(wallets)
+    .filter(([u, w]) => u !== me.id && w.fingerprint === keys.fingerprint)
+    .map(([u]) => u);
 
   return (
     <div className="wallet wallet-home">

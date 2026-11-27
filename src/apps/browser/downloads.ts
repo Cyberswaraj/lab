@@ -27,6 +27,6 @@ export const useDownloads = create<DownloadsState>()(
         set((s) => ({ byProfile: { ...s.byProfile, [profile]: [item, ...(s.byProfile[profile] ?? [])].slice(0, 50) } })),
       clear: (profile) => set((s) => ({ byProfile: { ...s.byProfile, [profile]: [] } })),
     }),
-    { name: "lab:browser-downloads", storage: idbStorage(), version: 1 },
+    { name: "lab:browser-downloads", storage: idbStorage(), version: 1, partialize: (s) => ({ byProfile: s.byProfile }) as DownloadsState },
   ),
 );

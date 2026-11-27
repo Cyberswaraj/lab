@@ -26,7 +26,7 @@ export const useUsers = create<UsersState>()(
       users: [],
       add: (user) => set((s) => ({ users: [...s.users, user] })),
     }),
-    { name: "lab:users", storage: idbStorage(), version: 1 },
+    { name: "lab:users", storage: idbStorage(), version: 1, partialize: (s) => ({ users: s.users }) as UsersState },
   ),
 );
 

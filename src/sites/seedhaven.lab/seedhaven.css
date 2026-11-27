@@ -1,0 +1,351 @@
+.seedhaven {
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+}
+.seedhaven .mono {
+  font-family: var(--mono);
+}
+.seedhaven a {
+  color: var(--highlight);
+  text-decoration: none;
+}
+.seedhaven a:hover {
+  text-decoration: underline;
+}
+.seedhaven-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.seedhaven-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.seedhaven-brand strong {
+  display: block;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.seedhaven-brand small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.seedhaven-search {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  max-width: 480px;
+}
+.seedhaven-search input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font: inherit;
+  padding: 7px 10px;
+}
+.seedhaven-search input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.seedhaven-search button,
+.seedhaven-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: 600;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+.seedhaven-search button:hover,
+.seedhaven-btn:hover {
+  background: var(--accent-strong);
+}
+.seedhaven-btn.is-ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+.seedhaven-btn.is-ghost:hover {
+  background: var(--hover);
+}
+.seedhaven-link {
+  background: none;
+  border: 0;
+  color: var(--highlight);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 0;
+}
+.seedhaven-main {
+  flex: 1;
+  padding: 20px 28px;
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+.seedhaven-intro p {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+}
+.seedhaven-cats {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.seedhaven-cats button {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.seedhaven-cats button:hover {
+  color: var(--text);
+}
+.seedhaven-cats button.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.seedhaven-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.seedhaven-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.seedhaven-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.seedhaven-table tr:last-child td {
+  border-bottom: 0;
+}
+.seedhaven-table tbody tr:hover td {
+  background: var(--hover);
+}
+.seedhaven-table tr.is-dead {
+  opacity: 0.65;
+}
+.seedhaven-table .num {
+  text-align: right;
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+.seedhaven-table td > a {
+  font-weight: 600;
+}
+.seedhaven-cat {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.seedhaven-by {
+  font-size: 12px;
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+.seedhaven-trusted {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.seedhaven-date {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.seedhaven-icons {
+  white-space: nowrap;
+}
+.seedhaven-icons a {
+  display: inline-flex;
+  vertical-align: middle;
+  padding: 3px;
+  border-radius: 3px;
+}
+.seedhaven-icons a:hover {
+  background: var(--highlight-soft);
+}
+.seedhaven-health {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.seedhaven-health.is-good {
+  background: var(--ok);
+}
+.seedhaven-health.is-low {
+  background: var(--highlight);
+}
+.seedhaven-health.is-dead {
+  background: var(--bad);
+}
+.seedhaven-se {
+  color: var(--ok);
+}
+.seedhaven-le {
+  color: var(--text-muted);
+}
+.seedhaven-none {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 24px;
+}
+.seedhaven-detail h1 {
+  font-size: 24px;
+  margin: 8px 0 16px;
+}
+.seedhaven-back {
+  background: none;
+  border: 0;
+  color: var(--highlight);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.seedhaven-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+.seedhaven-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+.seedhaven-facts dt {
+  color: var(--text-muted);
+}
+.seedhaven-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.seedhaven-facts .is-ok {
+  color: var(--ok);
+}
+.seedhaven-facts .is-bad {
+  color: var(--bad);
+}
+.seedhaven-get {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.seedhaven-warn {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--bad);
+}
+.seedhaven-desc {
+  line-height: 1.6;
+  margin: 18px 0;
+  max-width: 72ch;
+}
+.seedhaven-detail h3 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--highlight);
+  margin: 18px 0 8px;
+}
+.seedhaven-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  max-height: 240px;
+  overflow-y: auto;
+}
+.seedhaven-files li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.seedhaven-files li:last-child {
+  border-bottom: 0;
+}
+.seedhaven-files li span:last-child {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.seedhaven-magnet {
+  display: block;
+  font-family: var(--mono);
+  font-size: 12px;
+  word-break: break-all;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  color: var(--text-muted);
+}
+.seedhaven-footer {
+  padding: 16px 28px;
+  border-top: 1px solid var(--line);
+  color: var(--text-faint);
+  font-size: 12px;
+  text-align: center;
+}

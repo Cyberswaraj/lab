@@ -65,7 +65,8 @@ export function MailApp({ args, setTitle }: AppProps) {
     if (to !== undefined) setDraft({ to, subject: "", body: "", encrypt: false, sign: false });
   }, [args.compose]);
 
-  useEffect(() => setTitle(`Mail — ${me.email}`), [me.email, setTitle]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setTitle(`Mail — ${me.email}`), [me.email]); // setTitle changes identity every render
 
   const lists = useMemo(() => {
     const visible = messages.filter((m) => !hidden?.[m.id]);

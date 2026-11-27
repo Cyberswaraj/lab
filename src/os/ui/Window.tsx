@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent as RPointerEvent } from "react";
+import { useCallback, useEffect, useRef, type PointerEvent as RPointerEvent } from "react";
 import { appById } from "../registry";
 import { useWindows, type WindowState } from "../windows";
 import { Icon } from "./icons";
@@ -26,6 +26,14 @@ export function Window({ w, active }: { w: WindowState; active: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const drag = useRef<Drag | null>(null);
   const wm = useWindows.getState;
+  // Stable callbacks: apps call setTitle from effects, so a new function per render would loop.
+  const setTitle = useCallback(
+    (title: string) => {
+      if (wm().windows.find((x) => x.id === w.id)?.title !== title) wm().update(w.id, { title });
+    },
+    [w.id, wm],
+  );
+  const close = useCallback(() => wm().close(w.id), [w.id, wm]);
 
   useEffect(() => {
     const move = (e: PointerEvent) => {
@@ -124,7 +132,7 @@ export function Window({ w, active }: { w: WindowState; active: boolean }) {
         </div>
       </header>
       <div className="window-body">
-        <Comp windowId={w.id} args={w.args} setTitle={(title) => wm().update(w.id, { title })} close={() => wm().close(w.id)} />
+        <Comp windowId={w.id} args={w.args} setTitle={setTitle} close={close} />
       </div>
       {!w.maximized && EDGES.map((edge) => <div key={edge} className={`window-edge window-edge-${edge}`} onPointerDown={(e) => begin(e, edge)} />)}
     </section>

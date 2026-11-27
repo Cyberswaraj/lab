@@ -1,0 +1,28 @@
+.fileopener { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.fileopener-icon { display: grid; color: var(--highlight); font-size: 1.4rem; }
+.fileopener-head { display: grid; line-height: 1.25; min-width: 0; }
+.fileopener-head strong { font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fileopener-head span { font-size: 0.75rem; color: var(--text-muted); }
+.fileopener-tabs { display: flex; align-items: center; gap: 0.75rem; padding: 0.4rem 0.75rem 0; border-bottom: 1px solid var(--line); }
+.fileopener-tabs-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-faint); }
+.fileopener-tabs .kit-tabs { border-bottom: 0; }
+.fileopener-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.fileopener-body > * { flex: 1; }
+.fileopener-path { font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fileopener-faint { color: var(--text-faint); font-style: italic; }
+.fileopener-text { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; }
+.fileopener-pre { margin: 0; flex: 1; font-family: var(--mono); font-size: 0.82rem; line-height: 1.55; white-space: pre-wrap; word-break: break-all; color: var(--text); }
+.fileopener-pre.is-binary { color: var(--text-muted); }
+.fileopener-hex { padding: 0.75rem; }
+.fileopener-hexhelp { margin: 0 0 0.75rem; font-size: 0.82rem; color: var(--text-muted); max-width: 44rem; }
+.fileopener-hexhelp code { font-family: var(--mono); color: var(--highlight); }
+.fileopener-hexgrid { font-family: var(--mono); font-size: 0.8rem; line-height: 1.6; }
+.fileopener-hexrow { display: flex; gap: 1.5rem; white-space: pre; }
+.fileopener-hexrow:hover { background: var(--hover); }
+.fileopener-hexoff { color: var(--text-faint); }
+.fileopener-hexbytes { color: var(--text); min-width: 48ch; }
+.fileopener-hexascii { color: var(--highlight); }
+.fileopener-more { display: flex; align-items: center; gap: 1rem; margin-top: 0.75rem; font-size: 0.8rem; color: var(--text-muted); }
+.fileopener-image { display: grid; place-items: center; padding: 1rem;
+  background: repeating-conic-gradient(var(--surface) 0% 25%, var(--surface-2) 0% 50%) 50% / 20px 20px; }
+.fileopener-image img { max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: var(--shadow-sm); }

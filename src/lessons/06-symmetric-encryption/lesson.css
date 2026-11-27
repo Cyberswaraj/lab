@@ -1,0 +1,33 @@
+.lesson06-box {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.lesson06-box label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.lesson06-locked,
+.lesson06-opened {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.lesson06-locked code,
+.lesson06-opened code {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--highlight);
+  word-break: break-word;
+}
+.lesson06-opened.is-ok code {
+  color: var(--ok);
+}
+.lesson06-opened.is-bad code {
+  color: var(--bad);
+}

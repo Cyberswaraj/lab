@@ -10,6 +10,7 @@ import type { AppManifest, CommandManifest, FileTypeHandler, Lesson, SiteManifes
  *   src/filetypes/<id>.tsx           default export FileTypeHandler | FileTypeHandler[]
  *   src/lessons/<NN-slug>/index.tsx  default export Lesson
  *
+ * Test files (*.test.ts / *.test.tsx) are never picked up.
  * (also: src/apps/<id>/filetypes.tsx and src/apps/<id>/commands.ts are picked up, so an app can ship its own.)
  */
 
@@ -24,12 +25,12 @@ export const apps: AppManifest[] = flat<AppManifest>(
 export const sites: SiteManifest[] = flat<SiteManifest>(import.meta.glob("../sites/*/index.tsx", { eager: true }));
 
 export const commands: CommandManifest[] = flat<CommandManifest>({
-  ...import.meta.glob("../commands/*.ts", { eager: true }),
-  ...import.meta.glob("../apps/*/commands.ts", { eager: true }),
+  ...import.meta.glob(["../commands/*.ts", "!../commands/*.test.ts"], { eager: true }),
+  ...import.meta.glob(["../apps/*/commands.ts"], { eager: true }),
 });
 
 export const fileTypes: FileTypeHandler[] = flat<FileTypeHandler>({
-  ...import.meta.glob("../filetypes/*.tsx", { eager: true }),
+  ...import.meta.glob(["../filetypes/*.tsx", "!../filetypes/*.test.tsx"], { eager: true }),
   ...import.meta.glob("../apps/*/filetypes.tsx", { eager: true }),
 }).sort((a, b) => b.priority - a.priority);
 

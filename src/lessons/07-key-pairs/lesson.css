@@ -1,0 +1,33 @@
+.lesson07-keys {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  display: grid;
+  gap: 8px;
+}
+.lesson07-keys li {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.lesson07-uid {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.lesson07-fp {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--highlight);
+  word-break: break-word;
+}
+.lesson07-badges {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.lesson07-empty {
+  color: var(--text-faint);
+  font-style: italic;
+}

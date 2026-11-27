@@ -1,0 +1,12 @@
+/* Lesson 11 widgets. Classes prefixed .nostrlesson- */
+.nostrlesson-box { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.8rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); margin: 0.5rem 0; }
+.nostrlesson-row { display: flex; flex-direction: column; gap: 0.2rem; }
+.nostrlesson-label { font-size: 0.72rem; color: var(--highlight); text-transform: uppercase; letter-spacing: 0.06em; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.nostrlesson-val { font-family: var(--mono); font-size: 0.78rem; word-break: break-all; line-height: 1.5; padding: 0.35rem 0.5rem; background: var(--surface-3); border-radius: var(--radius-sm); }
+.nostrlesson-val.is-secret { color: var(--bad); background: var(--bad-soft); }
+.nostrlesson-val.is-hidden { color: var(--text-faint); font-family: var(--sans); font-style: italic; }
+.nostrlesson-hrp { color: var(--accent); font-weight: 700; }
+.nostrlesson-arrow { text-align: center; color: var(--text-faint); font-size: 0.75rem; }
+.nostrlesson-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.nostrlesson-link { background: none; border: 0; padding: 0; color: var(--highlight); font: inherit; font-size: 0.72rem; cursor: pointer; text-transform: none; letter-spacing: 0; }
+.nostrlesson-event { font-family: var(--mono); font-size: 0.72rem; white-space: pre-wrap; word-break: break-all; padding: 0.5rem; background: var(--surface-3); border-radius: var(--radius-sm); margin: 0; max-height: 14rem; overflow: auto; }

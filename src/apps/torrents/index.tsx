@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatBytes, groupHex, pieceRange } from "../../crypto/torrent";
 import { os, useFiles, useProfile } from "../../os/api";
 import type { AppManifest, AppProps, Path } from "../../os/types";
@@ -34,9 +34,13 @@ function TorrentsApp({ args, setTitle }: AppProps) {
   const current = jobs.find((j) => j.infoHash === selected) ?? (selected ? undefined : jobs[jobs.length - 1]);
   const currentPast = !current ? past.find((f) => f.infoHash === selected) : undefined;
 
+  // setTitle may be a new function on every render: depend on the title text only (avoids an update loop).
+  const title = current ? `Torrents · ${current.name}` : "Torrents";
+  const setTitleRef = useRef(setTitle);
+  setTitleRef.current = setTitle;
   useEffect(() => {
-    setTitle(current ? `Torrents · ${current.name}` : "Torrents");
-  }, [current?.name, setTitle]);
+    setTitleRef.current(title);
+  }, [title]);
 
   const openTorrentFile = async () => {
     const p = await dialog.pickFile({ title: "Open a .torrent file", mode: "open", dir: os.fs.resolve("~/Downloads"), confirmLabel: "Open" });
