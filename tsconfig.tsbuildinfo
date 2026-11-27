@@ -1,1 +1,0 @@
-{"root":["./src/main.tsx","./src/crypto/pgp.ts","./src/lessons/01-welcome/index.tsx","./src/os/api.ts","./src/os/bus.ts","./src/os/lessons.ts","./src/os/persist.ts","./src/os/profiles.ts","./src/os/registry.ts","./src/os/store.ts","./src/os/types.ts","./src/os/vfs.ts","./src/os/windows.ts","./src/os/ui/LessonsSidebar.tsx","./src/os/ui/Shell.tsx"],"version":"5.9.3"}

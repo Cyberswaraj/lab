@@ -38,5 +38,17 @@
   --topbar-h: 2.25rem;
   --dock-h: 3.75rem;
   --sidebar-w: 24rem;
+
+  /* soft fills derived from the palette (backgrounds of badges, callouts, selected rows) */
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --highlight-soft: color-mix(in srgb, var(--highlight) 14%, transparent);
+  --ok-soft: color-mix(in srgb, var(--ok) 14%, transparent);
+  --bad-soft: color-mix(in srgb, var(--bad) 14%, transparent);
+  --hover: rgb(244 230 200 / 0.06);
+  --overlay: rgb(11 5 4 / 0.72);
+  --shadow-sm: 0 4px 14px rgb(0 0 0 / 0.4), 0 0 0 1px var(--line);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --z-menu: 200000;
+  --z-dialog: 300000;
   color-scheme: dark;
 }

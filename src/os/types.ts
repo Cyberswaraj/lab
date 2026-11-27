@@ -4,12 +4,13 @@ import type { ComponentType, ReactNode } from "react";
 /* Profiles                                                            */
 /* ------------------------------------------------------------------ */
 
-export type ProfileId = "alice" | "bob" | "basanta";
+/** Username of a local user: lowercase [a-z0-9-], e.g. "alice". Users are created in the lab, never hardcoded. */
+export type ProfileId = string;
 
 export interface Profile {
   id: ProfileId;
-  name: string; // "Alice"
-  email: string; // "alice@swaraj.lab"
+  name: string; // display name, "Alice"
+  email: string; // `${id}@swaraj.lab`
   colour: string; // avatar colour
 }
 
@@ -61,7 +62,9 @@ export interface Vfs {
 
 export type OsEvent =
   | { type: "app:opened"; app: string; args?: AppArgs }
-  | { type: "profile:switched"; profile: ProfileId }
+  | { type: "profile:switched"; profile: ProfileId } // emitted on every login
+  | { type: "user:created"; profile: string }
+  | { type: "user:login"; profile: string }
   | { type: "fs:written"; path: Path; profile: ProfileId }
   | { type: "fs:removed"; path: Path; profile: ProfileId }
   | { type: "file:opened"; path: Path; app: string }
@@ -230,8 +233,14 @@ export interface Lesson {
 export interface OsApi {
   fs: Vfs;
   profile(): Profile;
+  /** All local users, in creation order. */
   profiles(): Profile[];
+  /** Log in as another user. Goes through the login screen if that user has a password. */
   switchProfile(id: ProfileId): void;
+  /** Create a local user (and /home/<username>/{Desktop,Documents,Downloads}). Throws on an invalid or taken username. */
+  createUser(input: { name: string; username: string; password?: string; colour?: string }): Profile;
+  /** Close all windows and go back to the login screen. */
+  logout(): void;
   openApp(appId: string, args?: AppArgs): string; // returns windowId
   /** Open a file with its default app (or File Opener). */
   openFile(path: Path, appId?: string): void;

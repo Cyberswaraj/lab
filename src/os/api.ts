@@ -1,9 +1,18 @@
 import { create } from "zustand";
 import { bus } from "./bus";
-import { PROFILES, profileById } from "./profiles";
+import {
+  AVATAR_COLOURS,
+  checkPassword,
+  hasPassword,
+  hashPassword,
+  listProfiles,
+  profileById,
+  useUsers,
+  validateUsername,
+} from "./profiles";
 import { appById, fileTypeFor } from "./registry";
 import { useSystem } from "./store";
-import type { AppArgs, OsApi, Path, ProfileId } from "./types";
+import type { AppArgs, OsApi, Path, Profile, ProfileId } from "./types";
 import { vfs } from "./vfs";
 import { useWindows } from "./windows";
 
@@ -15,20 +24,70 @@ export interface Toast {
 
 export const useToasts = create<{ toasts: Toast[] }>()(() => ({ toasts: [] }));
 let toastId = 0;
+
+/**
+ * Login-screen state (not persisted). `target` preselects a user on the login screen (switchProfile to a user
+ * with a password); `mode` "create" shows the create-user form.
+ */
+export const useSession = create<{ target: ProfileId | null; mode: "login" | "create" }>()(() => ({
+  target: null,
+  mode: "login",
+}));
+
+/** Log in as `id`. Returns false if the password is wrong. Closes all windows; emits user:login + profile:switched. */
+export function login(id: ProfileId, password = ""): boolean {
+  if (!useUsers.getState().users.some((u) => u.id === id)) return false;
+  if (!checkPassword(id, password)) return false;
+  useWindows.setState({ windows: [] });
+  useSystem.getState().setProfile(id);
+  useSession.setState({ target: null, mode: "login" });
+  bus.emit({ type: "user:login", profile: id });
+  bus.emit({ type: "profile:switched", profile: id });
+  return true;
+}
 let windowSeq = 0;
 
 export const os: OsApi = {
   fs: vfs,
 
   profile: () => profileById(useSystem.getState().profile),
-  profiles: () => PROFILES,
+  profiles: () => listProfiles(),
 
   switchProfile(id: ProfileId) {
     if (useSystem.getState().profile === id) return;
-    // Windows belong to the session of one user: close them on switch.
+    if (!useUsers.getState().users.some((u) => u.id === id)) {
+      os.notify(`No user called ${id}`, { kind: "error" });
+      return;
+    }
+    // Windows belong to the session of one user: they close on switch (inside login / logout).
+    if (hasPassword(id)) {
+      os.logout();
+      useSession.setState({ target: id, mode: "login" });
+    } else login(id);
+  },
+
+  createUser({ name, username, password, colour }): Profile {
+    const id = username.trim();
+    const problem = validateUsername(id);
+    if (problem) throw new Error(problem);
+    const display = name.trim() || id;
+    const count = useUsers.getState().users.length;
+    const profile: Profile = {
+      id,
+      name: display,
+      email: `${id}@swaraj.lab`,
+      colour: colour ?? AVATAR_COLOURS[count % AVATAR_COLOURS.length],
+    };
+    useUsers.getState().add({ ...profile, passwordHash: password ? hashPassword(password) : undefined, created: Date.now() });
+    for (const d of ["Desktop", "Documents", "Downloads"]) vfs.mkdir(`/home/${id}/${d}`);
+    bus.emit({ type: "user:created", profile: id });
+    return profile;
+  },
+
+  logout() {
     useWindows.setState({ windows: [] });
-    useSystem.getState().setProfile(id);
-    bus.emit({ type: "profile:switched", profile: id });
+    useSystem.getState().setProfile("");
+    useSession.setState({ target: null, mode: "login" });
   },
 
   openApp(appId: string, args: AppArgs = {}) {
@@ -48,9 +107,17 @@ export const os: OsApi = {
       }
     }
     const id = `w${++windowSeq}`;
-    const size = app.defaultSize ?? { width: 760, height: 520 };
-    const offset = (wm.windows.length % 8) * 28;
-    wm.open({ id, appId, title: app.name, args, x: 80 + offset, y: 48 + offset, ...size });
+    // Fit the window into the desktop area (viewport minus top bar, dock and the lessons sidebar).
+    const desk = document.querySelector(".desktop")?.getBoundingClientRect();
+    const deskW = desk?.width ?? window.innerWidth - 400;
+    const deskH = desk?.height ?? window.innerHeight - 100;
+    const want = app.defaultSize ?? { width: 760, height: 520 };
+    const width = Math.max(360, Math.min(want.width, deskW - 48));
+    const height = Math.max(240, Math.min(want.height, deskH - 32));
+    const offset = (wm.windows.length % 6) * 28;
+    const x = Math.max(8, Math.min(Math.round((deskW - width) / 2) - 60 + offset, deskW - width - 8));
+    const y = Math.max(8, Math.min(Math.round((deskH - height) / 2) - 30 + offset, deskH - height - 8));
+    wm.open({ id, appId, title: app.name, args, x, y, width, height });
     bus.emit({ type: "app:opened", app: appId, args });
     return id;
   },
@@ -82,4 +149,13 @@ export const os: OsApi = {
 export const useOs = () => os;
 /** Re-render when the file system changes. */
 export const useFiles = () => useSystem((s) => s.files);
-export const useProfile = () => profileById(useSystem((s) => s.profile));
+export const useProfile = () => {
+  const id = useSystem((s) => s.profile);
+  useUsers((s) => s.users); // re-render when users change
+  return profileById(id);
+};
+/** All local users (re-renders when one is added). */
+export const useProfiles = () => {
+  useUsers((s) => s.users);
+  return listProfiles();
+};

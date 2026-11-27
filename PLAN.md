@@ -15,8 +15,10 @@ No server, no network calls: a static site.
 - Windows: open, focus, drag, resize, minimise, maximise, close. Several windows of one app where it makes sense.
 - Lessons sidebar: docked on the right, collapsible to a thin tab, never a floating window. Lesson list, step
   content, tasks that tick themselves off when the user does the thing in the OS, quizzes, previous/next.
-- Profiles: Alice, Bob and Basanta (presenter). Each has its own home folder, GPG keyring, mailbox and wallet.
-  Switch from the top bar (no passwords). Basanta's keys are demo keys made for the lab, never his real ones.
+- Users, like a real OS: no built-in profiles. First start shows "Create your user" (name, username, optional
+  password); after that a login screen lists the local users, with "Create another user". Each user has their own
+  home folder, GPG keyring, mailbox and wallet. Switch user / log out from the top bar. Lessons that need two
+  people (mail, restoring a wallet) ask the attendee to create a second user.
 - Everything persists in the browser (IndexedDB); "Reset lab" in the top bar wipes it.
 
 ## Apps
@@ -57,13 +59,13 @@ No server, no network calls: a static site.
    terminal. Then the tampered mirror: the hash doesn't match.
 6. **Symmetric encryption**: write a `.txt` in the Text Editor, `gpg -c` it with a passphrase, open the `.gpg` in
    the editor (gibberish), decrypt it. Why one shared secret isn't enough to talk to strangers.
-7. **Key pairs**: generate a GPG key pair, look at the public and private key (Basanta's on the projector), export
+7. **Key pairs**: generate a GPG key pair, look at your own public and private key (the presenter shows theirs on the projector), export
    and publish the public key, import someone else's.
-8. **Encrypted mail**: Alice mails Bob in plain text, see what the server sees. Then encrypt to Bob's public key,
-   switch to Bob, decrypt.
+8. **Encrypted mail**: create a second user if you have only one. Mail the second user in plain text, see what the
+   server sees. Then encrypt to the second user's public key, switch user, decrypt.
 9. **Signatures**: sign a file, verify it, change one byte, verification fails. Then Pigeon again: verify
    `SHA256SUMS.asc` with the developer's key, then the hash of the `.apk`. The mirror's files fail.
-10. **Seed words**: create a wallet, 12 words, the keys and addresses they produce. Restore on Bob: same keys. Sign
+10. **Seed words**: create a wallet, 12 words, the keys and addresses they produce. Restore on your second user: same keys. Sign
     a message with the wallet key. The 12 words are the private key in a human form.
 11. **Towards Nostr**: your key pair is your identity; npub/nsec are just encodings of the same kind of keys. The
     rest of the workshop uses real Nostr clients.

@@ -24,6 +24,10 @@ interface WindowsStore {
   update(id: string, patch: Partial<WindowState>): void;
 }
 
+/** The focused window: highest z among the visible ones. */
+export const activeWindowId = (windows: WindowState[]) =>
+  windows.filter((w) => !w.minimized).sort((a, b) => b.z - a.z)[0]?.id;
+
 /** Window manager state. Not persisted: a reload starts with a clean desktop (files stay). */
 export const useWindows = create<WindowsStore>()((set) => ({
   windows: [],

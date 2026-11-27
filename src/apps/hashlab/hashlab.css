@@ -1,0 +1,220 @@
+/* Hash Lab: toy hash, collisions, SHA-256 visualiser, avalanche. Also used inside lesson bodies (.is-compact). */
+
+.hashlab { height: 100%; display: flex; flex-direction: column; background: var(--surface-2); }
+.hashlab-tabs { display: flex; gap: 0.25rem; padding: 0.5rem 0.75rem 0; border-bottom: 1px solid var(--line); background: var(--surface); flex: none; overflow-x: auto; }
+.hashlab-tab { display: grid; text-align: left; gap: 0.05rem; min-width: 0; flex: 1 1 0; max-width: 12rem; padding: 0.45rem 0.75rem 0.55rem; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: var(--radius-sm) var(--radius-sm) 0 0; color: var(--text-muted); }
+.hashlab-tab:hover { background: rgb(244 230 200 / 0.04); color: var(--text); }
+.hashlab-tab.is-active { color: var(--text); border-bottom-color: var(--accent); background: var(--surface-2); }
+.hashlab-tab-label { font-weight: 600; font-size: 0.9rem; }
+.hashlab-tab-blurb { font-size: 0.72rem; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hashlab-body { flex: 1; min-height: 0; overflow: auto; padding: 1.1rem 1.25rem 1.25rem; }
+
+/* ---------- shared bits ---------- */
+.hashlab-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--highlight); }
+.hashlab-muted { color: var(--text-faint); font-size: 0.85rem; }
+.hashlab-footnote { margin: 0.75rem 0 0; color: var(--text-faint); font-size: 0.82rem; }
+.hashlab-bignum { font-family: var(--mono); font-size: 2.1rem; line-height: 1.1; letter-spacing: 0.04em; color: var(--text); }
+.hashlab-input { flex: 1; min-width: 0; padding: 0.5rem 0.7rem; background: var(--pupil); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); font-family: var(--mono); font-size: 0.95rem; color: var(--text); }
+.hashlab-input:focus { outline: none; border-color: var(--highlight); box-shadow: 0 0 0 3px rgb(255 179 71 / 0.15); }
+.hashlab-select { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0.3rem 0.4rem; font-size: 0.82rem; }
+.hashlab-inputrow { display: flex; gap: 0.5rem; align-items: stretch; }
+.hashlab-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-width: 2rem; padding: 0.35rem 0.6rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--text-muted); font-size: 0.88rem; white-space: nowrap; transition: background 0.12s, color 0.12s, border-color 0.12s; }
+.hashlab-btn:hover:not(:disabled) { background: var(--surface-3); color: var(--text); border-color: var(--line-strong); }
+.hashlab-btn:disabled { opacity: 0.35; cursor: default; }
+.hashlab-btn.is-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; padding: 0.35rem 0.9rem; }
+.hashlab-btn.is-primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
+.hashlab-controls { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+.hashlab-stepcount { margin-left: auto; font-family: var(--mono); font-size: 0.75rem; color: var(--text-faint); }
+.hashlab-hash { font-family: var(--mono); display: inline-flex; flex-wrap: wrap; gap: 0 0.55em; word-break: break-all; }
+.hashlab-hashgroup { white-space: nowrap; }
+.hashlab-diffchar { color: var(--accent); background: rgb(230 57 26 / 0.14); border-radius: 2px; }
+.hashlab-tag { font-size: 0.7rem; padding: 0.05rem 0.4rem; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.hashlab-tag.is-ok { color: var(--ok); }
+.hashlab-tag.is-bad { color: var(--bad); }
+.hashlab-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; font-size: 0.78rem; color: var(--text-muted); }
+.hashlab-legend i { display: inline-block; margin-left: 0.4rem; }
+.hashlab-op { color: var(--text-faint); font-family: var(--mono); }
+
+/* ---------- toy hash ---------- */
+.hashlab-toy { display: grid; gap: 0.9rem; }
+.hashlab-tiles { display: flex; flex-wrap: wrap; gap: 0.35rem; min-height: 3.4rem; }
+.hashlab-tile { display: grid; justify-items: center; align-content: center; width: 2.6rem; height: 3.3rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); transition: border-color 0.2s, background 0.2s, transform 0.2s; }
+.hashlab-tile-char { font-family: var(--mono); font-size: 1.15rem; line-height: 1.2; }
+.hashlab-tile-byte { font-family: var(--mono); font-size: 0.7rem; color: var(--text-faint); }
+.hashlab-tile.is-done { opacity: 0.55; }
+.hashlab-tile.is-current { border-color: var(--accent); background: rgb(230 57 26 / 0.12); transform: translateY(-3px); }
+.hashlab-tile.is-current .hashlab-tile-byte { color: var(--highlight); }
+.hashlab-toy-main { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(16rem, 1.4fr) minmax(9rem, 0.8fr); gap: 0.75rem; align-items: stretch; }
+.hashlab-recipe { margin: 0; padding: 0.8rem 0.9rem 0.8rem 2rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); font-size: 0.86rem; color: var(--text-muted); display: grid; gap: 0.4rem; align-content: start; }
+.hashlab-recipe li::marker { font-family: var(--mono); color: var(--text-faint); }
+.hashlab-recipe li.is-active { color: var(--text); }
+.hashlab-recipe li.is-active::marker { color: var(--accent); }
+.hashlab-calc { padding: 0.8rem 1rem; background: var(--pupil); border: 1px solid var(--line); border-radius: var(--radius); display: grid; gap: 0.35rem; align-content: start; }
+.hashlab-calc-start { display: grid; gap: 0.2rem; }
+.hashlab-calc-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.45rem; font-size: 1.05rem; }
+.hashlab-num { font-family: var(--mono); }
+.hashlab-num.is-byte { color: var(--highlight); }
+.hashlab-dropped { color: var(--text-faint); text-decoration: line-through; text-decoration-color: var(--accent); }
+.hashlab-kept { color: var(--accent); font-weight: 700; }
+.hashlab-result { display: grid; align-content: center; justify-items: center; gap: 0.15rem; padding: 0.8rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); text-align: center; transition: border-color 0.3s, background 0.3s; }
+.hashlab-result.is-final { border-color: var(--accent); background: rgb(230 57 26 / 0.1); }
+.hashlab-result.is-final .hashlab-bignum { color: var(--accent); }
+.hashlab-result-of { font-size: 0.8rem; color: var(--text-muted); word-break: break-all; }
+.hashlab-history { display: grid; gap: 0.35rem; }
+.hashlab-history ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
+.hashlab-history li { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.3rem 0.55rem; background: var(--surface); border-radius: var(--radius-sm); font-size: 0.85rem; }
+.hashlab-history-input { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hashlab-history-arrow { color: var(--text-faint); }
+.hashlab-history-digest { font-family: var(--mono); color: var(--highlight); }
+
+.hashlab-toy.is-compact .hashlab-toy-main { grid-template-columns: 1fr; }
+.hashlab-toy.is-compact .hashlab-tile { width: 2.2rem; height: 2.9rem; }
+.hashlab-toy.is-compact .hashlab-calc-line { font-size: 0.95rem; }
+.hashlab-toy.is-compact .hashlab-result { grid-template-columns: auto auto; justify-content: space-between; text-align: left; justify-items: start; }
+.hashlab-toy.is-compact .hashlab-result .hashlab-bignum { grid-row: span 2; justify-self: end; font-size: 1.8rem; }
+.hashlab-toy.is-compact .hashlab-result .hashlab-label { grid-column: 1; }
+
+/* ---------- collisions ---------- */
+.hashlab-coll { display: grid; gap: 0.9rem; max-width: 44rem; }
+.hashlab-coll-target { display: flex; align-items: baseline; justify-content: space-between; padding: 0.7rem 1rem; background: var(--pupil); border: 1px solid var(--line); border-radius: var(--radius); }
+.hashlab-coll-summary { margin: 0; }
+.hashlab-coll-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.4rem; }
+.hashlab-coll-list li { display: flex; justify-content: space-between; align-items: baseline; padding: 0.45rem 0.7rem; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--bad); border-radius: var(--radius-sm); animation: hashlab-pop 0.3s both; }
+.hashlab-coll-word { font-family: var(--mono); }
+.hashlab-coll-hash { font-family: var(--mono); color: var(--bad); }
+.hashlab-coll.is-compact .hashlab-coll-list { grid-template-columns: 1fr 1fr; }
+@keyframes hashlab-pop { from { opacity: 0; transform: translateY(4px); } }
+
+/* ---------- quick hash ---------- */
+.hashlab-quick { display: grid; gap: 0.75rem; max-width: 44rem; }
+.hashlab-quick-row { display: grid; gap: 0.3rem; padding: 0.7rem 0.9rem; background: var(--pupil); border: 1px solid var(--line); border-radius: var(--radius); }
+.hashlab-quick-toy { font-family: var(--mono); font-size: 1.5rem; color: var(--highlight); }
+.hashlab-quick-sha { font-size: 1.05rem; line-height: 1.6; color: var(--text); }
+.hashlab-quick.is-compact .hashlab-quick-sha { font-size: 0.85rem; }
+.hashlab-quick .hashlab-footnote { margin: 0; }
+
+/* ---------- avalanche ---------- */
+.hashlab-aval { display: grid; gap: 1rem; }
+.hashlab-aval-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+.hashlab-aval-inputs label { display: grid; gap: 0.35rem; align-content: start; }
+.hashlab-aval-inputs .hashlab-hash { font-size: 0.8rem; color: var(--text-muted); }
+.hashlab-aval-body { display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; }
+.hashlab-bitgrid { display: grid; grid-template-columns: repeat(32, 0.8rem); gap: 2px; padding: 0.6rem; background: var(--pupil); border: 1px solid var(--line); border-radius: var(--radius); }
+.hashlab-bit { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; background: rgb(244 230 200 / 0.07); transition: background 0.25s; }
+.hashlab-bit.is-one { background: rgb(244 230 200 / 0.28); }
+.hashlab-bit.is-diff { background: var(--accent); }
+.hashlab-aval-stats { display: grid; gap: 0.3rem; flex: 1; min-width: 12rem; }
+.hashlab-aval-stats .hashlab-bignum { color: var(--accent); font-size: 2.6rem; }
+.hashlab-aval-note { margin: 0.4rem 0; font-size: 0.9rem; color: var(--text-muted); }
+.hashlab-aval-note.is-ok { color: var(--ok); }
+.hashlab-aval.is-compact .hashlab-aval-inputs { grid-template-columns: 1fr; gap: 0.6rem; }
+.hashlab-aval.is-compact .hashlab-aval-inputs .hashlab-hash { font-size: 0.72rem; }
+.hashlab-aval.is-compact .hashlab-bitgrid { grid-template-columns: repeat(16, 0.95rem); padding: 0.5rem; }
+.hashlab-aval.is-compact .hashlab-bitgrid .hashlab-bit { width: 0.95rem; height: 0.95rem; }
+.hashlab-aval.is-compact .hashlab-aval-stats .hashlab-bignum { font-size: 2rem; }
+
+/* ---------- SHA-256 visualiser ---------- */
+.hashlab-sha { display: flex; flex-direction: column; gap: 0.75rem; min-height: 100%; }
+.hashlab-sha-top { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.hashlab-sha-top .hashlab-input { flex: 1 1 14rem; }
+.hashlab-sha-warn { color: var(--bad); }
+.hashlab-timeline { display: grid; gap: 0.35rem; }
+.hashlab-timeline-bar { display: flex; gap: 3px; height: 0.7rem; }
+.hashlab-seg { position: relative; flex-basis: 0; min-width: 0.6rem; padding: 0; border: 0; border-radius: 2px; background: rgb(244 230 200 / 0.08); overflow: hidden; }
+.hashlab-seg:hover { background: rgb(244 230 200 / 0.16); }
+.hashlab-seg-fill { position: absolute; inset: 0 auto 0 0; transition: width 0.15s linear; }
+.hashlab-seg.is-input .hashlab-seg-fill, .hashlab-seg.is-pad .hashlab-seg-fill { background: var(--text-muted); }
+.hashlab-seg.is-sched .hashlab-seg-fill { background: var(--highlight); }
+.hashlab-seg.is-round .hashlab-seg-fill { background: var(--accent); }
+.hashlab-seg.is-add .hashlab-seg-fill, .hashlab-seg.is-done .hashlab-seg-fill { background: var(--ok); }
+.hashlab-timeline-meta { display: flex; align-items: baseline; gap: 1rem; }
+.hashlab-phase { font-family: var(--mono); font-size: 0.78rem; color: var(--highlight); }
+.hashlab-sha-stage { flex: 1; display: grid; gap: 0.9rem; align-content: start; animation: hashlab-fade 0.25s both; }
+@keyframes hashlab-fade { from { opacity: 0; } }
+.hashlab-explain h3 { margin: 0 0 0.25rem; font-size: 1.05rem; }
+.hashlab-explain p { margin: 0; color: var(--text-muted); font-size: 0.9rem; max-width: 48rem; }
+.hashlab-explain b, .hashlab-explain strong { color: var(--text); }
+
+.hashlab-bytes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.hashlab-byte { display: grid; justify-items: center; gap: 0.15rem; padding: 0.45rem 0.5rem; background: var(--pupil); border: 1px solid var(--line); border-radius: var(--radius-sm); animation: hashlab-pop 0.3s both; }
+.hashlab-byte-char { font-family: var(--mono); font-size: 1.2rem; }
+.hashlab-byte-detail { display: grid; justify-items: center; }
+.hashlab-byte-hex { font-family: var(--mono); font-size: 0.75rem; color: var(--highlight); }
+.hashlab-byte-bits { font-family: var(--mono); font-size: 0.68rem; color: var(--text-faint); letter-spacing: 0.04em; }
+
+.hashlab-padblocks { display: flex; flex-wrap: wrap; gap: 1rem; }
+.hashlab-padblock { display: grid; gap: 0.3rem; }
+.hashlab-padgrid { display: grid; grid-template-columns: repeat(32, 0.55rem); gap: 2px; padding: 0.5rem; background: var(--pupil); border: 1px solid var(--line); border-radius: var(--radius); }
+.hashlab-pbit { width: 0.55rem; height: 0.55rem; border-radius: 1px; display: inline-block; opacity: 0.3; }
+.hashlab-pbit.is-1 { opacity: 1; }
+.hashlab-pbit.is-msg { background: var(--text); }
+.hashlab-pbit.is-sep { background: var(--accent); opacity: 1; box-shadow: 0 0 6px var(--accent); }
+.hashlab-pbit.is-zero { background: rgb(244 230 200 / 0.25); }
+.hashlab-pbit.is-len { background: var(--highlight); }
+.hashlab-k-sep { color: var(--accent) !important; }
+.hashlab-k-zero { color: var(--text-muted) !important; }
+.hashlab-k-len { color: var(--highlight) !important; }
+
+.hashlab-sched { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.hashlab-word { display: grid; padding: 0.2rem 0.35rem; background: var(--pupil); border: 1px solid transparent; border-radius: var(--radius-sm); font-family: var(--mono); transition: background 0.2s, border-color 0.2s; }
+.hashlab-word-name { font-size: 0.62rem; color: var(--text-faint); display: flex; justify-content: space-between; }
+.hashlab-word-name em { font-style: normal; color: var(--highlight); }
+.hashlab-word-hex { font-size: 0.74rem; }
+.hashlab-word.is-pending { opacity: 0.35; }
+.hashlab-word.is-block .hashlab-word-hex { color: var(--text-muted); }
+.hashlab-word.is-input { border-color: var(--highlight); }
+.hashlab-word.is-current { border-color: var(--accent); background: rgb(230 57 26 / 0.15); }
+.hashlab-word.is-current .hashlab-word-hex { color: var(--accent); font-weight: 700; }
+.hashlab-formula { display: grid; gap: 0.25rem; padding: 0.6rem 0.8rem; background: var(--surface); border-radius: var(--radius); font-family: var(--mono); font-size: 0.8rem; }
+.hashlab-formula b { color: var(--accent); }
+.hashlab-formula-vals { color: var(--text-muted); }
+.hashlab-formula .hashlab-muted { font-family: var(--sans); font-size: 0.8rem; }
+
+.hashlab-round { display: grid; grid-template-columns: minmax(17rem, 1.25fr) minmax(14rem, 1fr) auto; gap: 1rem; align-items: start; }
+.hashlab-regs { display: grid; gap: 4px; }
+.hashlab-reg { display: grid; grid-template-columns: 1.2rem 5.2rem 1fr 3.2rem; align-items: center; gap: 0.5rem; padding: 0.35rem 0.55rem; background: var(--pupil); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.hashlab-reg.is-new { border-color: var(--accent); background: rgb(230 57 26 / 0.1); }
+.hashlab-reg-name { font-family: var(--mono); font-weight: 700; color: var(--highlight); }
+.hashlab-reg-hex { font-family: var(--mono); font-size: 0.88rem; }
+.hashlab-reg.is-new .hashlab-reg-hex { color: var(--accent); }
+.hashlab-reg-from { font-size: 0.68rem; color: var(--text-faint); text-align: right; }
+.hashlab-reg.is-new .hashlab-reg-from { color: var(--accent); }
+.hashlab-bits32 { display: grid; grid-template-columns: repeat(32, 1fr); gap: 1px; height: 0.8rem; }
+.hashlab-bits32 i { background: rgb(244 230 200 / 0.08); border-radius: 1px; }
+.hashlab-bits32 i.is-1 { background: rgb(244 230 200 / 0.6); }
+.hashlab-reg.is-new .hashlab-bits32 i.is-1 { background: var(--accent); }
+.hashlab-roundmath { display: grid; gap: 2px; font-size: 0.8rem; }
+.hashlab-mrow { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); color: var(--text-muted); }
+.hashlab-mrow code { font-family: var(--mono); color: var(--text); }
+.hashlab-mrow.is-strong { background: var(--surface); color: var(--text); }
+.hashlab-mrow.is-accent { background: rgb(230 57 26 / 0.12); color: var(--text); }
+.hashlab-mrow.is-accent code { color: var(--accent); font-weight: 700; }
+.hashlab-heat { display: grid; gap: 0.25rem; justify-items: center; }
+.hashlab-heat-head, .hashlab-heat-grid { display: grid; grid-template-columns: repeat(8, 0.75rem); gap: 1px; }
+.hashlab-heat-head span { font-family: var(--mono); font-size: 0.6rem; text-align: center; color: var(--text-faint); }
+.hashlab-heat-grid span { height: 0.3rem; background: rgb(244 230 200 / 0.05); }
+.hashlab-heat-grid span.is-current { outline: 1px solid var(--text); }
+.hashlab-heat .hashlab-muted { font-size: 0.7rem; }
+
+.hashlab-addtable { border-collapse: separate; border-spacing: 0 3px; font-family: var(--mono); font-size: 0.88rem; }
+.hashlab-addtable th { font-family: var(--sans); font-weight: 500; font-size: 0.72rem; color: var(--text-faint); text-align: left; padding: 0 0.6rem; }
+.hashlab-addtable td { padding: 0.25rem 0.6rem; background: var(--pupil); }
+.hashlab-addtable td:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.hashlab-addtable td:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.hashlab-addtable td.is-accent { color: var(--accent); font-weight: 700; }
+
+.hashlab-done-digest { padding: 1rem 1.2rem; background: var(--pupil); border: 1px solid var(--accent); border-radius: var(--radius); font-size: 1.25rem; line-height: 1.6; color: var(--text); }
+.hashlab-check { margin: 0; font-size: 0.9rem; }
+.hashlab-check.is-ok { color: var(--ok); }
+.hashlab-check.is-bad { color: var(--bad); }
+.hashlab-compare { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.hashlab-compare > div { display: grid; gap: 0.1rem; padding: 0.7rem 1rem; min-width: 9rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.hashlab-compare > div:nth-child(2) .hashlab-bignum { color: var(--accent); }
+
+.hashlab-strip { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; padding: 0.55rem 0.8rem; background: var(--pupil); border: 1px solid var(--line); border-radius: var(--radius); font-size: 0.85rem; color: var(--text-muted); }
+.hashlab-strip.is-final { border-color: var(--accent); color: var(--text); }
+
+/* ---------- lesson embeds ---------- */
+.hashlab-embed { margin: 0.9rem 0; padding: 0.8rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.hashlab-embed .hashlab-input { font-size: 0.88rem; }
+.hashlab-openbtn { margin: 0.5rem 0; }
