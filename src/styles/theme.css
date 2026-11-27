@@ -1,0 +1,42 @@
+/* Cyberswaraj "Ember" palette (from Cyberswaraj/website DESIGN.md), extended for an app UI. */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/fonts/space-grotesk.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Space Mono";
+  src: url("/fonts/space-mono.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --bg: #0f0706;
+  --surface: #1f0a07;
+  --surface-2: #2a120d; /* raised: windows, menus */
+  --surface-3: #351810; /* hover / selected rows */
+  --line: rgb(244 230 200 / 0.12);
+  --line-strong: rgb(244 230 200 / 0.4);
+  --text: #f4e6c8;
+  --text-muted: rgb(244 230 200 / 0.72);
+  --text-faint: rgb(244 230 200 / 0.5);
+  --accent: #e6391a;
+  --accent-strong: #c22e12;
+  --accent-hover-fill: #a82612;
+  --on-accent: #f4e6c8;
+  --highlight: #ffb347;
+  --ok: #7fc8a9;
+  --bad: #ff6b57;
+  --pupil: #0b0504;
+  --sans: "Space Grotesk", system-ui, sans-serif;
+  --mono: "Space Mono", ui-monospace, monospace;
+  --radius: 6px;
+  --radius-sm: 3px;
+  --shadow: 0 18px 48px rgb(0 0 0 / 0.55), 0 0 0 1px var(--line);
+  --topbar-h: 2.25rem;
+  --dock-h: 3.75rem;
+  --sidebar-w: 24rem;
+  color-scheme: dark;
+}

@@ -1,0 +1,241 @@
+import type { ComponentType, ReactNode } from "react";
+
+/* ------------------------------------------------------------------ */
+/* Profiles                                                            */
+/* ------------------------------------------------------------------ */
+
+export type ProfileId = "alice" | "bob" | "basanta";
+
+export interface Profile {
+  id: ProfileId;
+  name: string; // "Alice"
+  email: string; // "alice@swaraj.lab"
+  colour: string; // avatar colour
+}
+
+/* ------------------------------------------------------------------ */
+/* Virtual file system                                                 */
+/* ------------------------------------------------------------------ */
+
+/** Absolute POSIX-style path, e.g. "/home/alice/Downloads/file.txt". "~" is expanded by callers via fs.resolve. */
+export type Path = string;
+
+export interface FileEntry {
+  kind: "file";
+  path: Path;
+  name: string;
+  data: Uint8Array;
+  mtime: number;
+}
+
+export interface DirEntry {
+  kind: "dir";
+  path: Path;
+  name: string;
+  mtime: number;
+}
+
+export type Entry = FileEntry | DirEntry;
+
+export interface Vfs {
+  /** Resolve "~", ".", ".." and relative paths against cwd (default: the current profile's home). */
+  resolve(path: string, cwd?: Path): Path;
+  home(profile?: ProfileId): Path;
+  exists(path: Path): boolean;
+  stat(path: Path): Entry | undefined;
+  list(dir: Path): Entry[];
+  read(path: Path): Uint8Array; // throws if missing or a dir
+  readText(path: Path): string;
+  write(path: Path, data: Uint8Array | string): void; // creates parent dirs; emits fs:written
+  mkdir(path: Path): void; // recursive
+  remove(path: Path): void; // recursive for dirs; emits fs:removed
+  rename(from: Path, to: Path): void;
+  /** Pick a free name in dir: "file.txt", "file (1).txt", ... */
+  uniqueName(dir: Path, name: string): Path;
+}
+
+/* ------------------------------------------------------------------ */
+/* Events: everything interesting the user does goes through the bus. */
+/* Lessons tick tasks off by watching these.                           */
+/* ------------------------------------------------------------------ */
+
+export type OsEvent =
+  | { type: "app:opened"; app: string; args?: AppArgs }
+  | { type: "profile:switched"; profile: ProfileId }
+  | { type: "fs:written"; path: Path; profile: ProfileId }
+  | { type: "fs:removed"; path: Path; profile: ProfileId }
+  | { type: "file:opened"; path: Path; app: string }
+  | { type: "browser:navigated"; url: string }
+  | { type: "download:completed"; url: string; path: Path }
+  | { type: "torrent:added"; infoHash: string; source: "file" | "magnet" }
+  | { type: "torrent:metadata"; infoHash: string; verified: boolean }
+  | { type: "torrent:piece"; infoHash: string; index: number; peer: string; ok: boolean }
+  | { type: "torrent:completed"; infoHash: string; path: Path }
+  | { type: "terminal:command"; line: string; cmd: string; args: string[]; exitCode: number; output: string }
+  | { type: "hash:computed"; algorithm: "toy" | "sha256" | "sha1"; input: string; digest: string; via: string }
+  | { type: "gpg:keygen"; fingerprint: string; userId: string }
+  | { type: "gpg:imported"; fingerprint: string; userId: string }
+  | { type: "gpg:exported"; fingerprint: string; secret: boolean }
+  | { type: "gpg:encrypted"; mode: "symmetric" | "public"; path?: Path; recipients?: string[] }
+  | { type: "gpg:decrypted"; mode: "symmetric" | "public"; path?: Path; ok: boolean }
+  | { type: "gpg:signed"; path?: Path; detached: boolean }
+  | { type: "gpg:verified"; path?: Path; ok: boolean; signer?: string }
+  | { type: "mail:sent"; from: string; to: string; encrypted: boolean; signed: boolean }
+  | { type: "mail:opened"; id: string; encrypted: boolean; decrypted: boolean }
+  | { type: "wallet:created"; fingerprint: string }
+  | { type: "wallet:restored"; fingerprint: string }
+  | { type: "wallet:signed"; address: string }
+  | { type: "lesson:step"; lesson: string; step: number }
+  | { type: "custom"; name: string; data?: unknown };
+
+export type OsEventType = OsEvent["type"];
+
+/* ------------------------------------------------------------------ */
+/* Apps                                                                */
+/* ------------------------------------------------------------------ */
+
+/** Arguments an app is opened with. Apps read only the keys they understand. */
+export interface AppArgs {
+  path?: Path; // a file to open
+  url?: string; // browser URL or magnet link
+  [key: string]: unknown;
+}
+
+export interface AppProps {
+  windowId: string;
+  args: AppArgs;
+  /** Change this window's title bar text. */
+  setTitle(title: string): void;
+  close(): void;
+}
+
+export interface AppManifest {
+  id: string; // "terminal"
+  name: string; // "Terminal"
+  icon: ReactNode; // inline SVG, 24x24 viewBox, currentColor
+  component: ComponentType<AppProps>;
+  defaultSize?: { width: number; height: number };
+  /** Only one window; opening again focuses it (and passes new args via props). */
+  singleInstance?: boolean;
+  /** Show in dock and on the desktop (default true). */
+  inDock?: boolean;
+  /** Dock order, lower first. */
+  order?: number;
+}
+
+/* ------------------------------------------------------------------ */
+/* File types: which viewer/app handles a file                          */
+/* ------------------------------------------------------------------ */
+
+export interface FileViewerProps {
+  path: Path;
+  data: Uint8Array;
+}
+
+export interface FileTypeHandler {
+  id: string; // "torrent"
+  label: string; // "BitTorrent file"
+  /** Higher wins when several match. Generic text = 0, hex = -10. */
+  priority: number;
+  match(path: Path, data: Uint8Array): boolean;
+  /** Viewer rendered inside the File Opener app. */
+  viewer?: ComponentType<FileViewerProps>;
+  /** Apps offered in "Open with". The first is the default for double-click in Files. */
+  openWith?: string[]; // app ids
+  icon?: ReactNode;
+}
+
+/* ------------------------------------------------------------------ */
+/* Mock websites                                                       */
+/* ------------------------------------------------------------------ */
+
+export interface SiteProps {
+  /** Path part of the URL including query, e.g. "/downloads?os=android". */
+  path: string;
+  navigate(url: string): void; // absolute "http://host.lab/x" or relative "/x"
+  /** Save bytes into ~/Downloads (unique name), returns the saved path. Emits download:completed. */
+  download(name: string, data: Uint8Array | string, url?: string): Path;
+}
+
+export interface SiteManifest {
+  host: string; // "seedhaven.lab"
+  title: string;
+  favicon?: ReactNode;
+  component: ComponentType<SiteProps>;
+  bookmark?: { label: string; order: number };
+}
+
+/* ------------------------------------------------------------------ */
+/* Terminal commands                                                   */
+/* ------------------------------------------------------------------ */
+
+export interface CommandIO {
+  cwd: Path;
+  setCwd(path: Path): void;
+  profile: Profile;
+  stdin?: string; // piped input
+  print(text: string): void; // appends, no newline added
+  println(text?: string): void;
+  error(text: string): void; // red, to the screen
+  /** Ask the user for input inside the terminal. secret = hidden like a passphrase. */
+  prompt(question: string, opts?: { secret?: boolean }): Promise<string>;
+  clear(): void;
+}
+
+export interface CommandManifest {
+  name: string; // "sha256sum"
+  summary: string; // one line for `help`
+  usage?: string;
+  run(args: string[], io: CommandIO): Promise<number> | number; // exit code
+}
+
+/* ------------------------------------------------------------------ */
+/* Lessons                                                             */
+/* ------------------------------------------------------------------ */
+
+export interface LessonTask {
+  id: string;
+  text: ReactNode; // "Download the .torrent file"
+  /** Return true when this event completes the task. */
+  done(event: OsEvent): boolean;
+  hint?: ReactNode;
+}
+
+export interface LessonQuiz {
+  question: ReactNode;
+  options: ReactNode[];
+  answer: number; // index into options
+  explain: ReactNode;
+}
+
+export interface LessonStep {
+  title: string;
+  body: ComponentType; // rendered in the sidebar; may embed widgets
+  tasks?: LessonTask[];
+  quiz?: LessonQuiz;
+}
+
+export interface Lesson {
+  id: string; // "04-torrents"
+  order: number; // 4
+  title: string; // "Torrents"
+  summary: string;
+  steps: LessonStep[];
+}
+
+/* ------------------------------------------------------------------ */
+/* The OS API that apps, sites, commands and lessons use               */
+/* ------------------------------------------------------------------ */
+
+export interface OsApi {
+  fs: Vfs;
+  profile(): Profile;
+  profiles(): Profile[];
+  switchProfile(id: ProfileId): void;
+  openApp(appId: string, args?: AppArgs): string; // returns windowId
+  /** Open a file with its default app (or File Opener). */
+  openFile(path: Path, appId?: string): void;
+  emit(event: OsEvent): void;
+  on(handler: (event: OsEvent) => void): () => void;
+  notify(text: string, opts?: { kind?: "info" | "success" | "error" }): void;
+}
