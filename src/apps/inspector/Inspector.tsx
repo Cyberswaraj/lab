@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { NostrEvent } from "../../crypto/wallet";
 import { displayName, ingestProfile, KIND_NAMES, kindName, loadProfiles, timeAgo, useProfileMeta } from "../../nostr/events";
-import { normaliseRelay, useMyKeys } from "../../nostr/identity";
+import { useMyKeys } from "../../nostr/identity";
 import { shortNpub } from "../../nostr/nip19";
 import { fetchEvents, seenOn, subscribe, useRelayLog, type Frame } from "../../nostr/pool";
+import { parseRelayAddress, RELAY_ADDRESS_HELP } from "../../nostr/relay-address";
 import { EventJson, Json, NeedsIdentity } from "../../nostr/ui";
 import { FrameLog } from "../../nostr/ui";
 import { os } from "../../os/api";
@@ -42,11 +43,13 @@ function RelayPicker() {
   const run = useInspector((s) => s.run);
   const counts = useMemo(() => relayCounts(frames, run?.subId), [frames, run?.subId]);
   const [url, setUrl] = useState("");
+  const [error, setError] = useState("");
   const add = () => {
-    if (!url.trim()) return;
-    const u = normaliseRelay(url);
+    const u = parseRelayAddress(url);
+    if (!u) return setError(RELAY_ADDRESS_HELP);
     setI((s) => ({ adhoc: s.adhoc.includes(u) ? s.adhoc : [...s.adhoc, u], off: s.off.filter((x) => x !== u) }));
     setUrl("");
+    setError("");
   };
   return (
     <section className="inspector-section">
@@ -83,11 +86,12 @@ function RelayPicker() {
         })}
       </ul>
       <div className="inspector-row">
-        <Input mono placeholder="ws://localhost:7777" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+        <Input mono placeholder="ws://localhost:7777" value={url} aria-invalid={!!error} onChange={(e) => { setUrl(e.target.value); setError(""); }} onKeyDown={(e) => e.key === "Enter" && add()} />
         <Button size="sm" onClick={add}>
           Add
         </Button>
       </div>
+      {error && <p className="inspector-error" role="alert">{error}</p>}
       <p className="inspector-muted">Relays added here are for this session only. Your saved relay list is shared by all Nostr apps.</p>
     </section>
   );

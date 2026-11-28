@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { NostrEvent } from "../../crypto/wallet";
-import { displayName, followsOf, ingestProfile, publishProfile, setFollow, useProfileMeta } from "../../nostr/events";
+import { displayName, followsOf, ingestProfile, publishProfile, reportFollowRead, setFollow, useProfileMeta } from "../../nostr/events";
 import { useMyKeys } from "../../nostr/identity";
 import { npubEncode, shortNpub } from "../../nostr/nip19";
 import type { PublishResult } from "../../nostr/pool";
@@ -55,10 +55,13 @@ function NoteList({ feed, empty }: { feed: Feed; empty: ReactNode }) {
 }
 
 export function HomeView() {
-  const { me, follows, reportFilters, open } = useChirp();
+  const { me, follows, receivedList, reportFilters, open } = useChirp();
   const down = useAllRelaysDown();
   const filters = useMemo(() => (follows ? [{ kinds: [1, 6], authors: [...new Set([...follows, me])], limit: 100 }] : null), [follows, me]);
   const feed = useFeed("Home: notes and reposts by people you follow (and you)", filters, reportFilters);
+  useEffect(() => {
+    if (follows && followsOf(receivedList).every((target) => follows.includes(target))) reportFollowRead(CLIENT, receivedList);
+  }, [follows, receivedList]);
   useEffect(() => {
     os.emit({ type: "nostr:viewed", client: CLIENT, what: "feed", mine: false });
   }, []);
@@ -137,7 +140,6 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
       setResults(r.results);
       if (r.results.some((x) => x.ok)) {
         setFollows(followsOf(r.event));
-        os.emit({ type: "nostr:followed", client: CLIENT, pubkey, follow: !isFollowing });
       }
     } catch (e) {
       os.notify(errText(e), { kind: "error" });

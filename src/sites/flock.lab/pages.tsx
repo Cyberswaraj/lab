@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { NostrEvent } from "../../crypto/wallet";
-import { displayName, publishProfile, useProfileCache, useProfileMeta, type ProfileMeta } from "../../nostr/events";
+import { displayName, publishProfile, reportFollowRead, useProfileCache, useProfileMeta, type ProfileMeta } from "../../nostr/events";
 import { useMyKeys } from "../../nostr/identity";
 import { noteEncode, npubEncode } from "../../nostr/nip19";
 import { MyNpub, RelayEditor } from "../../nostr/ui";
@@ -158,7 +158,10 @@ export function ProfilePage({ pubkey }: { pubkey: string }) {
   const rootIds = useMemo(() => roots.map((r) => r.id).slice(0, 60), [roots]);
   const replyFilters = useMemo(() => (own.eose && rootIds.length ? [{ kinds: [1], "#e": rootIds }] : null), [own.eose, rootIds]);
   const threadReplies = useSub("replies to their threads", replyFilters);
-  const { follows } = useFollowList(pubkey, "their follow list");
+  const { list, received, follows } = useFollowList(pubkey, "their follow list");
+  useEffect(() => {
+    if (received && received.id === list?.id) reportFollowRead(CLIENT, received);
+  }, [list, received]);
   useProfiles([pubkey, ...follows.slice(0, 14), ...threadReplies.events.map((e) => e.pubkey), ...replies.flatMap((e) => e.tags.filter((t) => t[0] === "p").map((t) => t[1]))]);
   useViewed("profile", pubkey);
 

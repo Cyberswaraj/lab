@@ -1,7 +1,7 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import { verifyNostrEvent, type NostrEvent } from "../crypto/wallet";
-import { displayName, fetchFollowList, followsOf, kindName, parseMeta, publishNote, publishProfile, serialiseForId, setFollow, useProfileCache, type ProfileMeta } from "../nostr/events";
+import { displayName, fetchFollowList, followsOf, kindName, parseMeta, publishNote, publishProfile, reportFollowRead, serialiseForId, setFollow, useProfileCache, type ProfileMeta } from "../nostr/events";
 import { generateIdentity, importIdentity, myKeys, myRelays, readRelays, setMyRelays, signAsMe, useNostr, writeRelays } from "../nostr/identity";
 import { neventEncode, nip19Decode, noteEncode, nprofileEncode, npubEncode, nsecEncode, toPubkeyHex } from "../nostr/nip19";
 import { fetchEvents, publish, subscribe, useRelayLog, type PublishResult } from "../nostr/pool";
@@ -76,10 +76,10 @@ function reportUnreachable(io: CommandIO, relays: string[], fromSeq: number) {
 }
 
 function reportPublish(io: CommandIO, results: PublishResult[]) {
-  for (const r of results) info(io, r.ok ? `${r.relay}: OK` : `${r.relay}: failed (${r.message || "rejected"})`);
+  for (const r of results) info(io, r.ok ? `${r.relay}: OK` : `${r.relay}: ${r.ack ? "rejected" : "no acknowledgement"} (${r.message || "no reason given"})`);
   const ok = results.filter((r) => r.ok).length;
   if (!results.length) info(io, "hint: you have no write relays. Add one with: nostr relays add <url>");
-  else if (!ok) info(io, "WARNING: no relay accepted the event, so nobody else can see it.");
+  else if (!ok) info(io, "WARNING: no relay confirmed acceptance of the event.");
   return ok ? 0 : 1;
 }
 
@@ -330,9 +330,9 @@ async function cmdFollow(args: string[], io: CommandIO, follow: boolean): Promis
   if (!args[0]) throw new ArgError(`nostr ${follow ? "follow" : "unfollow"} <npub>`);
   const target = pubkeyArg(args[0], k.pubkeyHex);
   const { event, results } = await setFollow(CLIENT, k.pubkeyHex, target, follow);
-  os.emit({ type: "nostr:followed", client: CLIENT, pubkey: target, follow });
+  if (!results.some((r) => r.ok)) return reportPublish(io, results);
   styled(io, `${follow ? "following" : "unfollowed"} ${npubEncode(target)}\n`, "ok");
-  info(io, `your follow list (kind 3) now has ${followsOf(event).length} ${followsOf(event).length === 1 ? "person" : "people"}; it lives on your relays, so every app sees it`);
+  info(io, `your follow list (kind 3) now has ${followsOf(event).length} ${followsOf(event).length === 1 ? "person" : "people"} on the relays that accepted it`);
   return reportPublish(io, results);
 }
 
@@ -343,7 +343,7 @@ async function cmdFollows(args: string[], io: CommandIO): Promise<number> {
   const relays = readRelays();
   const from = lastSeq();
   const list = await fetchFollowList(pubkey, CLIENT, relays);
-  os.emit({ type: "nostr:viewed", client: CLIENT, what: "follows", pubkey, mine: pubkey === me });
+  if (pubkey === me) reportFollowRead(CLIENT, list);
   if (!list) {
     reportUnreachable(io, relays, from);
     info(io, `${npubEncode(pubkey)} follows nobody yet (no kind 3 on your relays)`);

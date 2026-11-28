@@ -1,8 +1,10 @@
 import { create } from "zustand";
-import type { NostrEvent } from "../crypto/wallet";
+import { signNostrEvent, type NostrEvent } from "../crypto/wallet";
+import { os } from "../os/api";
 import type { NostrFilter } from "../os/types";
-import { readRelays, signAsMe, writeRelays } from "./identity";
-import { fetchEvents, publish, type PublishResult } from "./pool";
+import { myKeys, myRelays, readRelays, signAsMe, writeRelays } from "./identity";
+import { recordConfirmedFollow } from "./lesson-evidence";
+import { fetchEvents, fetchSnapshot, publish, type PublishResult } from "./pool";
 
 /* Shared Nostr data helpers: kinds, profiles (kind 0), follow lists (kind 3), notes, reactions, reposts. */
 
@@ -119,21 +121,65 @@ export const publishRepost = (client: string, target: NostrEvent) =>
 /** The newest follow list of `pubkey` on the given relays, or undefined. */
 export async function fetchFollowList(pubkey: string, client: string, relays = readRelays()): Promise<NostrEvent | undefined> {
   const events = await fetchEvents({ client, relays, filters: [{ kinds: [3], authors: [pubkey], limit: 1 }] });
-  return events[0];
+  return events.find((ev) => ev.kind === 3 && ev.pubkey === pubkey);
 }
 
 export const followsOf = (list: NostrEvent | undefined) =>
   (list?.tags ?? []).filter((t) => t[0] === "p" && /^[0-9a-f]{64}$/.test(t[1] ?? "")).map((t) => t[1]);
 
-/**
- * Follow or unfollow. Kind 3 replaces the whole list, so this always starts from the newest list on the relays
- * (keeping tags and content other clients put there) instead of a possibly stale local copy.
- */
+/** Call from a follow-list view, with a list received from that client's relay subscription. */
+export function reportFollowRead(client: string, list: NostrEvent | undefined) {
+  if (!list || list.kind !== 3 || list.pubkey !== myKeys()?.pubkeyHex) return;
+  const targets = followsOf(list);
+  if (targets.length) os.emit({ type: "nostr:follow-list-read", client, owner: list.pubkey, targets });
+}
+
+const followUpdates = new Map<string, Promise<Published>>();
+
+/** Serialize this session's changes across clients; kind 3 is a whole-list replacement. */
 export async function setFollow(client: string, me: string, target: string, follow: boolean): Promise<Published> {
-  const latest = await fetchFollowList(me, client);
-  const tags = (latest?.tags ?? []).filter((t) => !(t[0] === "p" && t[1] === target));
-  if (follow) tags.push(["p", target]);
-  return signAndPublish(client, 3, latest?.content ?? "", tags);
+  const user = os.profile().id;
+  const previous = followUpdates.get(me);
+  const update = (async () => {
+    if (previous) await previous.catch(() => {});
+    const keys = myKeys(user);
+    const relays = myRelays(user);
+    const settings = JSON.stringify(relays);
+    const unchanged = () => os.profile().id === user && myKeys(user)?.pubkeyHex === me && JSON.stringify(myRelays(user)) === settings;
+    if (!keys || !unchanged()) throw new Error("Identity or relay settings changed. Try again.");
+
+    const readers = relays.filter((r) => r.read).map((r) => r.url);
+    const writers = relays.filter((r) => r.write);
+    if (!writers.length) throw new Error("You have no write relays. Enable Write before updating your follow list.");
+    if (writers.some((r) => !r.read)) throw new Error("Enable Read on every write relay before updating your follow list.");
+
+    const snapshot = await fetchSnapshot({ client, relays: readers, filters: [{ kinds: [3], authors: [me], limit: 1 }] });
+    if (!snapshot.complete || snapshot.events.some((ev) => ev.kind !== 3 || ev.pubkey !== me)) {
+      throw new Error("Couldn't safely read your current follow list from all read relays. Nothing was published.");
+    }
+    if (!unchanged()) throw new Error("Identity or relay settings changed. Nothing was published; try again.");
+
+    const latest = snapshot.events[0];
+    const tags = [...(latest?.tags ?? [])];
+    const isTarget = (t: string[]) => t[0] === "p" && t[1] === target;
+    if (follow && !tags.some(isTarget)) tags.push(["p", target]);
+    const timestamp = Math.max(Math.floor(Date.now() / 1000), latest ? latest.created_at + 1 : 0);
+    const event = signNostrEvent(keys.secretHex, latest?.content ?? "", timestamp, 3, follow ? tags : tags.filter((t) => !isTarget(t)));
+    const results = await publish({ client, event, relays: writers.map((r) => r.url) });
+    if (results.some((r) => r.ok)) {
+      if (follow) recordConfirmedFollow(user, { owner: me, client, target });
+      if (os.profile().id === user && myKeys(user)?.pubkeyHex === me) {
+        os.emit({ type: "nostr:followed", client, pubkey: target, follow });
+      }
+    }
+    return { event, results };
+  })();
+  followUpdates.set(me, update);
+  try {
+    return await update;
+  } finally {
+    if (followUpdates.get(me) === update) followUpdates.delete(me);
+  }
 }
 
 /* ---------------- misc ---------------- */

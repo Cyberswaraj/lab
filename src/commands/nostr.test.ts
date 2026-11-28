@@ -89,7 +89,11 @@ describe("tags, sets, relays", () => {
     expect(relayArg("relay.damus.io/")).toBe("wss://relay.damus.io");
     expect(relayArg("localhost:7783")).toBe("ws://localhost:7783");
     expect(relayArg("ws://localhost:7783")).toBe("ws://localhost:7783");
-    expect(() => relayArg("https://x.org")).toThrow(ArgError);
+    expect(relayArg("[::1]:7783")).toBe("ws://[::1]:7783");
+    expect(relayArg("WSS://Relay.Example.org:443/nostr/?mode=lab")).toBe("wss://relay.example.org/nostr/?mode=lab");
+    for (const bad of ["not a relay", "https://x.org", "wss://", "wss:///some-path", "ws://localhost:99999", "wss://user:pass@example.org", "wss://example.org#fragment"]) {
+      expect(() => relayArg(bad)).toThrow(ArgError);
+    }
   });
 });
 

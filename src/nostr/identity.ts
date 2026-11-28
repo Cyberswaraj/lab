@@ -7,6 +7,7 @@ import { idbStorage } from "../os/persist";
 import type { ProfileId } from "../os/types";
 import { DEFAULT_RELAYS } from "./config";
 import { nip19Decode } from "./nip19";
+import { normaliseRelay, parseRelayAddress } from "./relay-address";
 
 /*
  * Each lab user has one Nostr identity (a key pair) and one relay list, shared by every client in the OS:
@@ -56,11 +57,17 @@ export const useNostr = create<NostrState>()(
   ),
 );
 
-export const normaliseRelay = (url: string) => {
-  let u = url.trim();
-  if (!/^wss?:\/\//.test(u)) u = /^(localhost|127\.|\[::1\])/.test(u) ? `ws://${u}` : `wss://${u}`;
-  return u.replace(/\/+$/, "");
-};
+function restoredRelays(saved: RelayEntry[] | undefined): RelayEntry[] {
+  if (!saved) return DEFAULT_RELAYS.map((url) => ({ url, read: true, write: true }));
+  // Older versions stored malformed URLs. Ignore them rather than connecting to them or blocking edits.
+  const seen = new Set<string>();
+  return saved.flatMap((r) => {
+    const url = parseRelayAddress(r.url);
+    if (!url || seen.has(url)) return [];
+    seen.add(url);
+    return [{ ...r, url }];
+  });
+}
 
 /* ---------------- non-React accessors (commands, handlers) ---------------- */
 
@@ -70,7 +77,7 @@ export function myKeys(user = os.profile().id): NostrKeys | undefined {
 }
 
 export function myRelays(user = os.profile().id): RelayEntry[] {
-  return useNostr.getState().relays[user] ?? DEFAULT_RELAYS.map((url) => ({ url, read: true, write: true }));
+  return restoredRelays(useNostr.getState().relays[user]);
 }
 
 export const readRelays = (user?: ProfileId) => myRelays(user).filter((r) => r.read).map((r) => r.url);
@@ -102,9 +109,14 @@ export function setMyRelays(relays: RelayEntry[]) {
   const seen = new Set<string>();
   const clean = relays
     .map((r) => ({ ...r, url: normaliseRelay(r.url) }))
-    .filter((r) => r.url.length > 6 && !seen.has(r.url) && seen.add(r.url));
-  useNostr.getState().setRelays(os.profile().id, clean);
-  os.emit({ type: "nostr:relays", relays: clean.map((r) => r.url) });
+    .filter((r) => !seen.has(r.url) && seen.add(r.url));
+  const user = os.profile().id;
+  const previous = myRelays(user);
+  if (JSON.stringify(clean) === JSON.stringify(previous)) return;
+  const existing = new Set(previous.map((r) => r.url));
+  const urls = clean.map((r) => r.url);
+  useNostr.getState().setRelays(user, clean);
+  os.emit({ type: "nostr:relays", relays: urls, added: urls.filter((url) => !existing.has(url)) });
 }
 
 /** Sign an event with the current user's key. Throws if they have no identity yet. */
@@ -125,5 +137,5 @@ export function useMyKeys(): NostrKeys | undefined {
 export function useMyRelays(): RelayEntry[] {
   const me = useProfile();
   const relays = useNostr((s) => s.relays[me.id]);
-  return relays ?? DEFAULT_RELAYS.map((url) => ({ url, read: true, write: true }));
+  return restoredRelays(relays);
 }

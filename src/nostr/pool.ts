@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { verifyNostrEvent, type NostrEvent } from "../crypto/wallet";
 import { os } from "../os/api";
 import type { NostrFilter } from "../os/types";
-import { normaliseRelay } from "./identity";
+import { normaliseRelay } from "./relay-address";
 
 /*
  * Real relay connections (NIP-01 over WebSocket), shared by every Nostr client in the OS. Every frame sent and
@@ -51,25 +51,31 @@ function setStatus(relay: string, status: RelayStatus) {
 /** Relays each event id was seen on (for "seen on 2 relays" and relay hints). */
 const seen = new Map<string, Set<string>>();
 export const seenOn = (id: string) => [...(seen.get(id) ?? [])];
+export const compareNewest = (a: NostrEvent, b: NostrEvent) =>
+  b.created_at - a.created_at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 interface SubHandlers {
   client: string;
   onEvent(ev: NostrEvent, relay: string): void;
-  onEose(relay: string): void;
+  onEose(relay: string, complete: boolean): void;
   onClosed(relay: string, message: string): void;
+  onReadError?(relay: string): void;
 }
+
+type RelayAck = ["OK", string, boolean, string, string?];
+type PublishOutcome = { ok: boolean; message: string; ack?: RelayAck };
 
 class RelayConnection {
   ws: WebSocket | null = null;
-  private queue: string[] = [];
   private subs = new Map<string, { filters: NostrFilter[]; h: SubHandlers }>();
-  private oks = new Map<string, (r: { ok: boolean; message: string }) => void>();
+  private pending = new Map<string, { event: NostrEvent; client: string; sent: boolean; finish(result: PublishOutcome): void }>();
+  private expired = new Set<string>(); // an OK can still arrive for a timed-out send on this socket
   private retry = 0;
 
   constructor(readonly url: string) {}
 
   private connect() {
-    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) return;
+    if (this.ws) return;
     setStatus(this.url, "connecting");
     let ws: WebSocket;
     try {
@@ -83,15 +89,14 @@ class RelayConnection {
     ws.onopen = () => {
       this.retry = 0;
       setStatus(this.url, "open");
-      // Re-send live subscriptions after a reconnect, then anything queued.
+      // Re-send live subscriptions after a reconnect, then pending events not yet sent.
       for (const [id, { filters, h }] of this.subs) this.rawSend(["REQ", id, ...filters], h.client, true);
-      const q = this.queue;
-      this.queue = [];
-      for (const m of q) ws.send(m);
+      for (const id of this.pending.keys()) this.sendEvent(id);
     };
-    ws.onmessage = (m) => this.receive(String(m.data));
-    ws.onerror = () => setStatus(this.url, "error");
+    ws.onmessage = (m) => { if (this.ws === ws) this.receive(String(m.data)); };
+    ws.onerror = () => { if (this.ws === ws) setStatus(this.url, "error"); };
     ws.onclose = () => {
+      if (this.ws !== ws) return;
       if (useRelayLog.getState().status[this.url] !== "error") setStatus(this.url, "closed");
       this.ws = null;
       this.failPending("connection closed");
@@ -104,19 +109,25 @@ class RelayConnection {
   }
 
   private failPending(message: string) {
-    for (const [, resolve] of this.oks) resolve({ ok: false, message });
-    this.oks.clear();
-    this.queue = [];
+    for (const p of this.pending.values()) p.finish({ ok: false, message });
+    this.expired.clear();
+    for (const { h } of this.subs.values()) h.onReadError?.(this.url);
   }
 
-  /** Send a message, connecting first if needed. `skipLog` for replays already logged once. */
-  rawSend(msg: unknown[], client?: string, skipLog = false) {
+  /** `skipLog` for subscription requests already recorded at subscribe time. */
+  private rawSend(msg: unknown[], client?: string, skipLog = false) {
     if (!skipLog) log(this.url, "out", msg, client);
-    const text = JSON.stringify(msg);
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(text);
-    else {
-      this.queue.push(text);
-      this.connect();
+    this.ws?.send(JSON.stringify(msg));
+  }
+
+  private sendEvent(id: string) {
+    const p = this.pending.get(id);
+    if (!p || p.sent || this.ws?.readyState !== WebSocket.OPEN) return;
+    try {
+      p.sent = true;
+      this.rawSend(["EVENT", p.event], p.client);
+    } catch {
+      p.finish({ ok: false, message: "could not send to relay" });
     }
   }
 
@@ -131,30 +142,44 @@ class RelayConnection {
     const [type] = msg;
     const sub = typeof msg[1] === "string" ? this.subs.get(msg[1]) : undefined;
     log(this.url, "in", msg, sub?.h.client);
-    if (type === "EVENT" && sub && msg[2] && typeof msg[2] === "object") {
+    if (type === "EVENT" && sub) {
       const ev = msg[2] as NostrEvent;
-      if (!verifyNostrEvent(ev)) return; // bad id or signature: drop it (it stays visible in the frame log)
+      if (!ev || !Number.isSafeInteger(ev.created_at) || ev.created_at < 0 || typeof ev.content !== "string" ||
+        !Array.isArray(ev.tags) || !ev.tags.every((tag) => Array.isArray(tag) && tag.every((item) => typeof item === "string")) ||
+        !verifyNostrEvent(ev)) {
+        sub.h.onReadError?.(this.url);
+        return; // bad id or signature: drop it (it stays visible in the frame log)
+      }
       let set = seen.get(ev.id);
       if (!set) seen.set(ev.id, (set = new Set()));
       set.add(this.url);
       sub.h.onEvent(ev, this.url);
     } else if (type === "EOSE" && sub) {
-      sub.h.onEose(this.url);
+      // NIP-67 can flag incomplete results, even though EOSE was received.
+      const hints = msg[2];
+      const complete = msg.length === 2 || (msg.length === 3 && Array.isArray(hints) &&
+        hints.every((hint) => typeof hint === "string" && hint !== "more" && hint !== "auth"));
+      sub.h.onEose(this.url, complete);
     } else if (type === "CLOSED" && sub) {
       this.subs.delete(msg[1] as string);
       sub.h.onClosed(this.url, String(msg[2] ?? ""));
-    } else if (type === "OK" && typeof msg[1] === "string") {
-      const resolve = this.oks.get(msg[1]);
-      if (resolve) {
-        this.oks.delete(msg[1]);
-        resolve({ ok: msg[2] === true, message: String(msg[3] ?? "") });
-      }
+    } else if (type === "OK" && typeof msg[1] === "string" && typeof msg[2] === "boolean" && typeof msg[3] === "string" &&
+      (msg.length === 4 || (msg.length === 5 && typeof msg[4] === "string"))) {
+      const ack = msg as RelayAck;
+      const [, id, ok, message] = ack;
+      if (this.expired.delete(id)) return;
+      const p = this.pending.get(id);
+      if (p?.sent) p.finish({ ok, message, ack });
     }
   }
 
   subscribe(id: string, filters: NostrFilter[], h: SubHandlers) {
     this.subs.set(id, { filters, h });
-    this.rawSend(["REQ", id, ...filters], h.client);
+    if (this.ws?.readyState === WebSocket.OPEN) this.rawSend(["REQ", id, ...filters], h.client);
+    else {
+      log(this.url, "out", ["REQ", id, ...filters], h.client);
+      this.connect(); // onopen sends the REQ; don't queue a duplicate or an already closed subscription
+    }
   }
 
   unsubscribe(id: string, client?: string) {
@@ -162,17 +187,23 @@ class RelayConnection {
     if (this.ws?.readyState === WebSocket.OPEN) this.rawSend(["CLOSE", id], client);
   }
 
-  publish(ev: NostrEvent, client: string, timeoutMs: number): Promise<{ ok: boolean; message: string }> {
+  publish(ev: NostrEvent, client: string, timeoutMs: number): Promise<PublishOutcome> {
+    if (this.pending.has(ev.id) || this.expired.has(ev.id)) {
+      return Promise.resolve({ ok: false, message: "still waiting for a previous acknowledgement for this id" });
+    }
     return new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        this.oks.delete(ev.id);
-        resolve({ ok: false, message: "no answer from relay" });
-      }, timeoutMs);
-      this.oks.set(ev.id, (r) => {
+      const p = { event: ev, client, sent: false, finish: (r: PublishOutcome) => {
         clearTimeout(timer);
+        this.pending.delete(ev.id);
         resolve(r);
-      });
-      this.rawSend(["EVENT", ev], client);
+      } };
+      const timer = setTimeout(() => {
+        if (p.sent) this.expired.add(ev.id);
+        p.finish({ ok: false, message: "no answer from relay" });
+      }, timeoutMs);
+      this.pending.set(ev.id, p);
+      this.connect();
+      this.sendEvent(ev.id);
     });
   }
 }
@@ -200,15 +231,20 @@ export interface SubscribeOptions {
   onEvent(ev: NostrEvent, relay: string): void;
   /** Called when every relay has sent EOSE (or failed). */
   onEose?(): void;
+  /** For authoritative reads: mark each initial query complete only on EOSE, not a fault. */
+  onReadResult?(relay: string, complete: boolean): void;
 }
 
 /** Open a subscription on several relays. Events are signature-checked and de-duplicated. */
 export function subscribe(o: SubscribeOptions): Subscription {
   const id = `${o.client.replace(/[^a-z0-9]/gi, "")}-${++subSeq}`;
   const got = new Set<string>();
-  const pending = new Set(o.relays.map(normaliseRelay));
-  const done = (relay: string) => {
-    if (pending.delete(relay) && pending.size === 0) o.onEose?.();
+  const relays = [...new Set(o.relays.map(normaliseRelay))];
+  const pending = new Set(relays);
+  const done = (relay: string, complete: boolean) => {
+    if (!pending.delete(relay)) return;
+    o.onReadResult?.(relay, complete);
+    if (pending.size === 0) queueMicrotask(() => { clearTimeout(timer); o.onEose?.(); });
   };
   const h: SubHandlers = {
     client: o.client,
@@ -218,41 +254,56 @@ export function subscribe(o: SubscribeOptions): Subscription {
       o.onEvent(ev, relay);
     },
     onEose: done,
-    onClosed: done,
+    onClosed: (relay) => done(relay, false),
+    onReadError: o.onReadResult && ((relay) => done(relay, false)),
   };
-  for (const r of pending) conn(r).subscribe(id, o.filters, h);
   // A relay that never answers (wrong host, offline) must not hold up EOSE forever.
-  setTimeout(() => [...pending].forEach(done), 8000);
-  os.emit({ type: "nostr:subscribed", client: o.client, filters: o.filters, relays: [...pending] });
-  return { id, close: () => o.relays.forEach((r) => conn(r).unsubscribe(id, o.client)) };
+  const timer = setTimeout(() => [...pending].forEach((relay) => done(relay, false)), 8000);
+  os.emit({ type: "nostr:subscribed", client: o.client, filters: o.filters, relays });
+  for (const r of relays) conn(r).subscribe(id, o.filters, h);
+  return { id, close: () => { clearTimeout(timer); relays.forEach((r) => conn(r).unsubscribe(id, o.client)); } };
 }
 
-/** Fetch stored events matching filters, then close the subscription (EOSE from all relays or timeout). */
-export function fetchEvents(o: { client: string; relays: string[]; filters: NostrFilter[]; timeoutMs?: number }): Promise<NostrEvent[]> {
+interface FetchOptions { client: string; relays: string[]; filters: NostrFilter[]; timeoutMs?: number }
+
+/** Snapshot completeness is explicit: even a partial read may contain usable events for display. */
+export function fetchSnapshot(o: FetchOptions): Promise<{ events: NostrEvent[]; complete: boolean }> {
+  if (!o.relays.length) return Promise.resolve({ events: [], complete: false });
   return new Promise((resolve) => {
     const events: NostrEvent[] = [];
+    const completed = new Set<string>();
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
+      clearTimeout(timer);
       sub.close();
-      resolve(events.sort((a, b) => b.created_at - a.created_at));
+      resolve({
+        events: events.sort(compareNewest),
+        complete: o.relays.every((relay) => completed.has(normaliseRelay(relay))),
+      });
     };
-    const sub = subscribe({ ...o, onEvent: (ev) => events.push(ev), onEose: finish });
-    setTimeout(finish, o.timeoutMs ?? 6000);
+    const sub = subscribe({ ...o, onEvent: (ev) => events.push(ev), onEose: finish,
+      onReadResult: (relay, complete) => { if (complete) completed.add(relay); },
+    });
+    const timer = setTimeout(finish, o.timeoutMs ?? 6000);
   });
 }
 
-export interface PublishResult {
+/** Fetch stored events for display; callers doing replacements must check snapshot completeness. */
+export async function fetchEvents(o: FetchOptions): Promise<NostrEvent[]> {
+  return (await fetchSnapshot(o)).events;
+}
+
+export interface PublishResult extends PublishOutcome {
   relay: string;
-  ok: boolean;
-  message: string;
 }
 
 /** Send a signed event to relays and wait for each one's OK. */
 export async function publish(o: { client: string; event: NostrEvent; relays: string[]; timeoutMs?: number }): Promise<PublishResult[]> {
+  const relays = [...new Set(o.relays.map(normaliseRelay))];
   const results = await Promise.all(
-    o.relays.map(async (r) => ({ relay: normaliseRelay(r), ...(await conn(r).publish(o.event, o.client, o.timeoutMs ?? 6000)) })),
+    relays.map(async (relay) => ({ relay, ...(await conn(relay).publish(o.event, o.client, o.timeoutMs ?? 6000)) })),
   );
   for (const r of results) {
     if (!r.ok) continue;
@@ -260,13 +311,16 @@ export async function publish(o: { client: string; event: NostrEvent; relays: st
     if (!set) seen.set(o.event.id, (set = new Set()));
     set.add(r.relay);
   }
+  const acceptedRelays = results.filter((r) => r.ok).map((r) => r.relay);
   os.emit({
     type: "nostr:published",
     client: o.client,
     kind: o.event.kind,
     id: o.event.id,
-    relays: results.map((r) => r.relay),
-    accepted: results.filter((r) => r.ok).length,
+    pubkey: o.event.pubkey,
+    relays,
+    accepted: acceptedRelays.length,
+    acceptedRelays,
   });
   return results;
 }

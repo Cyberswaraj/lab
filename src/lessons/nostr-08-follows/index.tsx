@@ -1,5 +1,8 @@
 import { DEFAULT_RELAYS } from "../../nostr/config";
+import { myKeys, myRelays } from "../../nostr/identity";
+import { recordExerciseRelays, useNostrLessonEvidence } from "../../nostr/lesson-evidence";
 import { RelayEditor } from "../../nostr/ui";
+import { os } from "../../os/api";
 import type { Lesson } from "../../os/types";
 import { Callout, CommandBlock, OpenApp } from "../../os/ui/kit";
 
@@ -34,7 +37,8 @@ const lesson: Lesson = {
       body: () => (
         <>
           <p>
-            Now look at your follow list in a <em>different</em> client: your profile on flock.lab, Chirp's Home feed, or:
+            Now look at your follow list in a <em>different</em> client: People or your own profile on flock.lab, Chirp's
+            Home feed, or:
           </p>
           <CommandBlock>nostr follows</CommandBlock>
           <p>
@@ -44,7 +48,15 @@ const lesson: Lesson = {
         </>
       ),
       tasks: [
-        { id: "see", text: "See your follow list in another client", done: (e) => e.type === "nostr:viewed" && e.what === "follows" && e.mine },
+        {
+          id: "see",
+          text: "See your follow list in another client",
+          done: (e) => {
+            if (e.type !== "nostr:follow-list-read") return false;
+            const follow = useNostrLessonEvidence.getState().confirmedFollows[os.profile().id];
+            return !!follow && follow.owner === e.owner && follow.client !== e.client && e.targets.includes(follow.target);
+          },
+        },
       ],
       quiz: {
         question: "Why does your follow list live on relays, not in the app?",
@@ -73,11 +85,21 @@ const lesson: Lesson = {
         </>
       ),
       tasks: [
-        { id: "add", text: "Add a relay that isn't a workshop relay", done: (e) => e.type === "nostr:relays" && e.relays.some(isNew) },
+        { id: "add", text: "Add a relay that isn't a workshop relay", done: (e) => e.type === "nostr:relays" && e.added.some(isNew) },
         {
           id: "copy",
           text: "Publish your profile or follow list to it",
-          done: (e) => e.type === "nostr:published" && (e.kind === 0 || e.kind === 3) && e.accepted > 0 && e.relays.some(isNew),
+          done: (e) => {
+            // The lesson watcher only calls this while this step is active and still needs a publish.
+            if (e.type === "nostr:relays") {
+              recordExerciseRelays(os.profile().id, e.relays, e.added.filter(isNew));
+              return false;
+            }
+            if (e.type !== "nostr:published" || (e.kind !== 0 && e.kind !== 3) || e.pubkey !== myKeys()?.pubkeyHex) return false;
+            const user = os.profile().id;
+            const added = useNostrLessonEvidence.getState().newRelays[user] ?? [];
+            return myRelays(user).some((relay) => added.includes(relay.url) && e.acceptedRelays.includes(relay.url));
+          },
         },
       ],
     },
