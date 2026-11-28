@@ -1,3 +1,4 @@
+import { sameAddress } from "../../apps/mail/store";
 import { os } from "../../os/api";
 import type { Lesson, OsEvent } from "../../os/types";
 import { OpenApp } from "../../os/ui/kit";
@@ -8,7 +9,8 @@ const usersWithKeys = () =>
   os.profiles().filter((p) => (useKeyring.getState().rings[p.id] ?? []).some((k) => !!k.privateArmored)).length;
 
 const custom = (e: OsEvent, name: string) => (e.type === "custom" && e.name === name ? (e.data as Record<string, unknown> | undefined) ?? {} : undefined);
-const toSomeoneElse = (e: OsEvent) => e.type === "mail:sent" && e.to.toLowerCase() !== os.profile().email.toLowerCase();
+const deliveredToAnotherUser = (e: OsEvent): e is Extract<OsEvent, { type: "mail:sent" }> =>
+  e.type === "mail:sent" && !sameAddress(e.from, e.to);
 
 const lesson: Lesson = {
   id: "08-encrypted-mail",
@@ -60,7 +62,7 @@ const lesson: Lesson = {
         </>
       ),
       tasks: [
-        { id: "plain", text: "Send a plain mail to your second user", done: (e) => toSomeoneElse(e) && e.type === "mail:sent" && !e.encrypted },
+        { id: "plain", text: "Send a plain mail to your second user", done: (e) => deliveredToAnotherUser(e) && !e.encrypted && !e.signed },
         { id: "server", text: "Look at what the server sees", done: (e) => !!custom(e, "mail:server-view") },
       ],
       quiz: {
@@ -121,7 +123,7 @@ const lesson: Lesson = {
       ),
       tasks: [
         { id: "fetch", text: "Fetch the receiver's public key from keys.lab", done: (e) => !!custom(e, "mail:key-fetched") },
-        { id: "enc", text: "Send an encrypted mail", done: (e) => toSomeoneElse(e) && e.type === "mail:sent" && e.encrypted },
+        { id: "enc", text: "Send an encrypted mail", done: (e) => deliveredToAnotherUser(e) && e.encrypted },
         { id: "seen", text: "See the encrypted mail on the server", done: (e) => custom(e, "mail:server-view")?.kind === "encrypted" },
       ],
       quiz: {
@@ -165,7 +167,7 @@ const lesson: Lesson = {
         </>
       ),
       tasks: [
-        { id: "signed", text: "Send a signed mail", done: (e) => e.type === "mail:sent" && e.signed },
+        { id: "signed", text: "Send a signed mail", done: (e) => deliveredToAnotherUser(e) && e.signed },
         { id: "verify", text: "Open it as the receiver and see a good signature", done: (e) => custom(e, "mail:verified")?.ok === true },
       ],
       quiz: {

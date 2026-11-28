@@ -685,7 +685,7 @@ async function cmdVerify(io: CommandIO, o: Opts): Promise<number> {
   }
   const data = readInput(io, dataFile, "verify");
   const sig = isArmored(sigInput.data) ? await openpgp.readSignature({ armoredSignature: dec.decode(sigInput.data) }) : await openpgp.readSignature({ binarySignature: sigInput.data });
-  const r = await pgp.verifyDetached(data.data, sigInput.data, profile, data.path);
+  const r = await pgp.verifyDetached(data.data, sigInput.data, profile, data.path, sigInput.path);
   return reportSignature(io, sigMeta(sig.packets), r);
 }
 

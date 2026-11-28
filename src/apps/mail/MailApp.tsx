@@ -300,8 +300,10 @@ function Compose({ me, draft, setDraft, onSent }: { me: Profile; draft: Draft; s
         body = await clearsignBody(draft.body, mine);
         kind = "signed";
       }
-      const { delivered, mail } = sendMail(me, to, draft.subject.trim(), body, kind, draft.sign, users);
-      os.emit({ type: "mail:sent", from: me.email, to: mail.to, encrypted: kind === "encrypted", signed: draft.sign });
+      const { delivered, mail } = sendMail(me, to, draft.subject.trim(), body, kind, draft.sign, os.profiles());
+      if (delivered) {
+        os.emit({ type: "mail:sent", from: mail.from, to: mail.to, encrypted: mail.kind === "encrypted", signed: mail.signed });
+      }
       if (kind === "encrypted") opened.set(`${me.id}:${mail.id}`, { text: draft.body, sig: draft.sign ? { state: "good", signer: mine!.userId } : { state: "none" } });
       os.notify(delivered ? `Sent to ${to}` : `${to} does not exist here: the server bounced it`, { kind: delivered ? "success" : "error" });
       onSent(mail);
@@ -457,7 +459,7 @@ function Compose({ me, draft, setDraft, onSent }: { me: Profile; draft: Draft; s
 function Toggle(p: { on: boolean; onChange(v: boolean): void; icon: ReactNode; label: string; status: ReactNode }) {
   return (
     <div className={`mail-toggle${p.on ? " is-on" : ""}`}>
-      <button role="switch" aria-checked={p.on} className="mail-switch" onClick={() => p.onChange(!p.on)}>
+      <button role="switch" aria-label={p.label} aria-checked={p.on} className="mail-switch" onClick={() => p.onChange(!p.on)}>
         <span className="mail-switch-knob" />
       </button>
       <span className="mail-toggle-label">

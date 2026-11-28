@@ -1,0 +1,248 @@
+// Start node_modules/.bin/vite --host 127.0.0.1 --port 3013 --strictPort, then run
+// node --test scripts/crypto-qa.mjs. Resolve playwright-core locally or via NODE_PATH;
+// set CHROMIUM_EXECUTABLE if using a nondefault Chromium executable.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { test, after } from 'node:test';
+
+const { chromium } = createRequire(import.meta.url)('playwright-core');
+const origin = 'http://127.0.0.1:3013';
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
+after(() => browser.close());
+
+async function fixture(t) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+  const errors = [];
+  t.after(async () => {
+    await context.close();
+    assert.deepEqual(errors, []);
+  });
+  await context.route('**/*', route => {
+    if (new URL(route.request().url()).origin === origin) return route.continue();
+    errors.push(`Unexpected external request: ${route.request().url()}`);
+    return route.abort();
+  });
+  await context.routeWebSocket('**/*', route => route.onMessage(() => {}));
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  page.on('pageerror', error => errors.push(error.message));
+  const button = name => page.getByRole('button', { name, exact: typeof name === 'string' });
+  const text = name => page.getByText(name, { exact: true });
+  const create = async (name, second = false) => {
+    if (second) {
+      await button('User menu').click();
+      await text('Create another user…').click();
+    }
+    const field = page.getByPlaceholder(second ? 'e.g. Bob' : 'e.g. Priya');
+    await field.fill(name);
+    await field.locator('xpath=ancestor::form').locator('button[type=submit]').click();
+    await field.waitFor({ state: 'hidden' });
+  };
+  const open = name => page.locator(`.desktop-icon[title^="${name} ("]`).dblclick();
+  const app = name => page.locator(`section[data-app=${name}]`);
+  const close = name => app(name).getByRole('button', { name: 'Close', exact: true }).click();
+  const lesson = async name => {
+    await page.locator('.lessons-picker').click();
+    await page.getByText(new RegExp(`^\\s*\\d+\\s*${name}$`)).last().click();
+  };
+  const next = () => button(/^Next/).last().click();
+  const taskDone = async name => {
+    const item = page.locator('.lessons-task-text').filter({ hasText: name }).locator('xpath=ancestor::li');
+    return (await item.getAttribute('class')).split(/\s+/).includes('is-done');
+  };
+  await page.goto(origin);
+  await create('Alice');
+  return { page, button, text, create, open, app, close, lesson, next, taskDone };
+}
+
+for (const field of ['Message', 'Address', 'Signature']) {
+  test(`G-1: editing the verifier ${field} clears the verdict until Verify`, async t => {
+    const { page, button, text, open } = await fixture(t);
+    await open('Wallet');
+    await text('Create a new wallet').click();
+    const words = await page.locator('.wallet-words-w').allInnerTexts();
+    assert.equal(words.length, 12);
+    await button('I wrote them down').click();
+    for (const row of await page.locator('.wallet-quiz-row').all()) {
+      const index = Number((await row.locator('.wallet-quiz-n').innerText()).replace(/\D/g, '')) - 1;
+      await row.getByRole('button', { name: words[index], exact: true }).click();
+    }
+    await button('Open my wallet').click();
+    await text('Sign a message').click();
+    const [signing, verifier] = await page.locator('.wallet-panel').all();
+    const message = 'Demo wallet proof 916';
+    await signing.getByLabel('With the key of address').selectOption('2');
+    await signing.locator('textarea').fill(message);
+    await button('Sign with private key #2').click();
+    const input = verifier.locator('label').filter({ has: text(field) }).locator('input, textarea');
+    const original = await input.inputValue();
+    const valid = verifier.getByText('Valid: signed by the owner of this address', { exact: true });
+    const invalid = verifier.getByText('Not valid', { exact: true });
+    await button('Verify').click();
+    await valid.waitFor();
+    const edited = { Message: 'Demo wallet proof 917', Address: 'bc1q-not-the-address', Signature: 'not a signature' };
+    await input.fill(edited[field]);
+    assert.equal(await valid.count(), 0, 'old valid verdict must disappear on edit');
+    await button('Verify').click();
+    await invalid.waitFor();
+    await input.fill(original);
+    assert.equal(await invalid.count(), 0, 'old invalid verdict must also disappear on edit');
+    await button('Verify').click();
+    await valid.waitFor();
+  });
+}
+
+test('G-2: Encrypt and Sign are named, independent keyboard-operable switches', async t => {
+  const { button, open, app } = await fixture(t);
+  await open('Mail');
+  await button('New mail').click();
+  const mail = app('mail');
+  for (const name of ['Encrypt', 'Sign']) {
+    const toggle = mail.getByRole('switch', { name, exact: true });
+    const other = mail.getByRole('switch', { name: name === 'Encrypt' ? 'Sign' : 'Encrypt', exact: true });
+    assert.equal(await toggle.count(), 1, `${name} must be exposed as a named switch`);
+    assert.equal(await toggle.getAttribute('aria-checked'), 'false');
+    await toggle.press('Space');
+    assert.equal(await toggle.getAttribute('aria-checked'), 'true');
+    assert.equal(await other.getAttribute('aria-checked'), 'false');
+    await toggle.press('Space');
+    assert.equal(await toggle.getAttribute('aria-checked'), 'false');
+  }
+});
+
+test('G-3: only Pigeon’s BAD signature on the designated mirror pair earns credit', async t => {
+  const { page, button, text, open, close, lesson, next, taskDone } = await fixture(t);
+  await lesson('Signatures');
+  for (let step = 0; step < 3; step++) await next();
+  await open('Terminal');
+  await button('Open pigeon.lab').click();
+  for (const name of ['SHA256SUMS', 'SHA256SUMS.asc', 'pigeon-release-key.asc']) {
+    await page.locator('.pigeon-small').filter({ has: text(name) }).getByRole('button', { name: 'Download' }).click();
+  }
+  await close('browser');
+  const command = page.getByRole('textbox', { name: 'Command', exact: true });
+  const output = page.locator('.terminal-out');
+  async function run(line, expected) {
+    const old = (await output.innerText()).length;
+    await command.fill(line);
+    await command.press('Enter');
+    await command.waitFor();
+    if (expected) assert.match((await output.innerText()).slice(old), expected);
+  }
+  await run('cd ~/Downloads');
+  await next();
+  await run('gpg --verify SHA256SUMS.asc SHA256SUMS', /No public key/);
+  assert.equal(await taskDone(/^Verify SHA256SUMS\.asc: Good signature from Pigeon$/), false);
+  await run('gpg --import pigeon-release-key.asc', /Pigeon Release Signing Key/);
+  await run('gpg --verify SHA256SUMS.asc SHA256SUMS', /Good signature from "Pigeon Release Signing Key/);
+  assert.equal(await taskDone(/^Verify SHA256SUMS\.asc: Good signature from Pigeon$/), true);
+  await next();
+  const task = "See the mirror's checksums fail verification";
+  const bad = /BAD signature from "Pigeon Release Signing Key/;
+  await run('gpg --verify SHA256SUMS.asc SHA256SUMS', /Good signature from "Pigeon Release Signing Key/);
+  assert.equal(await taskDone(task), false, 'official good verification is not the mirror check');
+  await run('echo "edited local bytes" > unrelated.txt');
+  await run('gpg --verify SHA256SUMS.asc unrelated.txt', bad);
+  assert.equal(await taskDone(task), false, 'unrelated BAD signature');
+
+  await button('Open fastmirror.lab').click();
+  for (const name of ['SHA256SUMS.txt', 'SHA256SUMS.txt.asc']) {
+    await text(name).locator('..').getByRole('button', { name: 'download' }).click();
+  }
+  await close('browser');
+  await run('gpg --verify SHA256SUMS.asc SHA256SUMS.txt', bad);
+  assert.equal(await taskDone(task), false, 'official signature path with mirror checksum');
+  await run('echo "suffix near miss" > other-SHA256SUMS.txt');
+  await run('gpg --verify SHA256SUMS.txt.asc other-SHA256SUMS.txt', bad);
+  assert.equal(await taskDone(task), false, 'mirror signature with a checksum name that merely ends in the intended name');
+  await run('echo "same name, wrong contents" > ~/SHA256SUMS.txt');
+  await run('gpg --verify SHA256SUMS.txt.asc ~/SHA256SUMS.txt', bad);
+  assert.equal(await taskDone(task), false, 'mirror signature with unrelated bytes under the intended name');
+  await run('gpg --verify ./SHA256SUMS.txt.asc ./SHA256SUMS.txt', bad);
+  assert.equal(await taskDone(task), true);
+});
+
+async function mailFixture(t, step) {
+  const lab = await fixture(t);
+  const { page, button, text, create, open, app, lesson, next } = lab;
+  await create('Bob', true);
+  await lesson('Encrypted mail');
+  for (let i = 0; i < step; i++) await next();
+  await open('Mail');
+  const send = async (to, subject, body, { sign, encrypt } = {}) => {
+    await button('New mail').click();
+    await app('mail').locator('.mail-compose input[list]').fill(to);
+    await page.getByPlaceholder('Say hi').fill(subject);
+    await page.getByPlaceholder(/Write your message/).fill(body);
+    if (sign) await app('mail').getByRole('switch', { name: 'Sign', exact: true }).click();
+    if (encrypt) {
+      await app('mail').getByRole('switch', { name: 'Encrypt', exact: true }).click();
+      if (encrypt === 'fetch') await button('Get it from keys.lab').click();
+    }
+    await button('Send').click();
+    await app('mail').getByRole('heading', { name: subject, exact: true }).waitFor();
+  };
+  const switchUser = async name => {
+    await button('User menu').click();
+    await text(name).last().click();
+    await button('User menu').getByText(name, { exact: true }).waitFor();
+    await open('Mail');
+  };
+  const readAsBob = async (subject, body, decrypt = false) => {
+    await switchUser('Bob');
+    await app('mail').locator('.mail-item-subject').getByText(subject, { exact: true }).click();
+    if (decrypt) await button('Decrypt').click();
+    await app('mail').locator('.mail-reader').getByText(body, { exact: true }).waitFor();
+  };
+  const makeKey = async () => {
+    await button('Create my key pair').click();
+    await page.locator('.mail-keycard-fp').waitFor();
+  };
+  return { ...lab, send, readAsBob, makeKey, switchUser };
+}
+
+test('G-4: plain-mail credit requires unsigned plain delivery to another local user', async t => {
+  const { text, send, readAsBob, taskDone, makeKey } = await mailFixture(t, 1);
+  const task = 'Send a plain mail to your second user';
+  await send('absent@swaraj.lab', 'QA bounce', 'This must bounce.');
+  await text('absent@swaraj.lab does not exist here: the server bounced it').waitFor();
+  assert.equal(await taskDone(task), false, 'bounce is not delivery');
+  await send('alice@swaraj.lab', 'QA self', 'This only goes to Alice.');
+  assert.equal(await taskDone(task), false, 'delivery to self is not delivery to the second user');
+  await makeKey();
+  await send('bob@swaraj.lab', 'QA signed near miss', 'Signed is not the requested plain mail.', { sign: true });
+  assert.equal(await taskDone(task), false, 'signed-only mail is not the requested plain mail');
+  await send('BOB@swaraj.lab', 'QA delivered', 'This should arrive in Bob’s inbox.');
+  assert.equal(await taskDone(task), true);
+  await readAsBob('QA delivered', 'This should arrive in Bob’s inbox.');
+});
+
+test('G-4: signed-mail credit requires delivery to another local user', async t => {
+  const { text, send, readAsBob, taskDone, makeKey } = await mailFixture(t, 5);
+  const task = 'Send a signed mail';
+  await makeKey();
+  await send('absent@swaraj.lab', 'QA signed bounce', 'This must bounce.', { sign: true });
+  await text('absent@swaraj.lab does not exist here: the server bounced it').waitFor();
+  assert.equal(await taskDone(task), false, 'a signed bounce is not delivery');
+  await send('alice@swaraj.lab', 'QA signed self', 'This only goes to Alice.', { sign: true });
+  assert.equal(await taskDone(task), false, 'the signed reply is meant for another user');
+  await send('bob@swaraj.lab', 'QA signed delivery', 'This signed mail should reach Bob.', { sign: true });
+  assert.equal(await taskDone(task), true);
+  await readAsBob('QA signed delivery', 'This signed mail should reach Bob.');
+});
+
+test('G-4: encrypted-mail credit requires encrypted delivery to another local user', async t => {
+  const { send, readAsBob, taskDone, makeKey, switchUser } = await mailFixture(t, 3);
+  const task = 'Send an encrypted mail';
+  await switchUser('Bob');
+  await makeKey();
+  await switchUser('Alice');
+  await makeKey();
+  await send('bob@swaraj.lab', 'QA unencrypted', 'Plain is not encrypted.');
+  assert.equal(await taskDone(task), false);
+  await send('alice@swaraj.lab', 'QA encrypted self', 'This only goes to Alice.', { encrypt: true });
+  assert.equal(await taskDone(task), false);
+  await send('bob@swaraj.lab', 'QA encrypted delivery', 'This should decrypt for Bob.', { encrypt: 'fetch' });
+  assert.equal(await taskDone(task), true);
+  await readAsBob('QA encrypted delivery', 'This should decrypt for Bob.', true);
+});

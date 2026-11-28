@@ -398,11 +398,15 @@ function SignTab({ keys }: { keys: WalletKeys }) {
   const [result, setResult] = useState<ReturnType<typeof verifyMessage> | undefined>();
   const a = keys.addresses[idx];
 
+  const updateVerifier = (patch: Partial<typeof v>) => {
+    setV((current) => ({ ...current, ...patch }));
+    setResult(undefined);
+  };
+
   const sign = () => {
     const sig = signMessage(message, fromHex(a.privateKeyHex));
     setSignature(sig);
-    setV({ address: a.address, message, signature: sig });
-    setResult(undefined);
+    updateVerifier({ address: a.address, message, signature: sig });
     os.emit({ type: "wallet:signed", address: a.address });
   };
 
@@ -456,15 +460,15 @@ function SignTab({ keys }: { keys: WalletKeys }) {
         <p className="wallet-muted wallet-small">Anyone can check it with just the address: no private key needed. Try changing one letter.</p>
         <label className="kit-field">
           <span className="kit-field-label">Address</span>
-          <Input mono value={v.address} onChange={(e) => setV({ ...v, address: e.target.value })} placeholder="bc1q…" />
+          <Input mono value={v.address} onChange={(e) => updateVerifier({ address: e.target.value })} placeholder="bc1q…" />
         </label>
         <label className="kit-field">
           <span className="kit-field-label">Message</span>
-          <TextArea rows={3} value={v.message} onChange={(e) => setV({ ...v, message: e.target.value })} />
+          <TextArea rows={3} value={v.message} onChange={(e) => updateVerifier({ message: e.target.value })} />
         </label>
         <label className="kit-field">
           <span className="kit-field-label">Signature</span>
-          <TextArea mono rows={2} value={v.signature} onChange={(e) => setV({ ...v, signature: e.target.value })} />
+          <TextArea mono rows={2} value={v.signature} onChange={(e) => updateVerifier({ signature: e.target.value })} />
         </label>
         <Button onClick={verify} disabled={!v.address || !v.signature}>
           Verify

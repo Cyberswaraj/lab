@@ -82,8 +82,15 @@ export type OsEvent =
   | { type: "gpg:encrypted"; mode: "symmetric" | "public"; path?: Path; recipients?: string[] }
   | { type: "gpg:decrypted"; mode: "symmetric" | "public"; path?: Path; ok: boolean }
   | { type: "gpg:signed"; path?: Path; detached: boolean }
-  | { type: "gpg:verified"; path?: Path; ok: boolean; signer?: string }
-  | { type: "mail:sent"; from: string; to: string; encrypted: boolean; signed: boolean }
+  | {
+      type: "gpg:verified";
+      path?: Path;
+      ok: boolean;
+      signer?: string;
+      signerFingerprint?: string;
+      detached?: { data: Uint8Array; signature: Uint8Array; signaturePath?: Path };
+    }
+  | { type: "mail:sent"; from: string; to: string; encrypted: boolean; signed: boolean } // delivered to a local address (not bounced)
   | { type: "mail:opened"; id: string; encrypted: boolean; decrypted: boolean }
   | { type: "wallet:created"; fingerprint: string }
   | { type: "wallet:restored"; fingerprint: string }
