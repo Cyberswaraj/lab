@@ -108,8 +108,8 @@ const lesson: Lesson = {
       tasks: [
         {
           id: "send",
-          text: "Send a raw event from the Inspector (a tampered one gets refused)",
-          done: (e) => e.type === "nostr:published" && e.client === "inspector",
+          text: "Send a tampered event from the Inspector and receive a relay rejection",
+          done: (e) => e.type === "nostr:tamper-rejected" && e.pubkey === myKeys()?.pubkeyHex,
         },
       ],
       quiz: {

@@ -66,13 +66,14 @@ const lesson: Lesson = {
         {
           id: "note",
           text: "Post a note from Chirp",
-          done: (e) => e.type === "nostr:published" && e.client === "chirp" && e.kind === 1 && e.accepted > 0,
+          done: (e) => e.type === "nostr:note-action" && e.client === "chirp" && e.action === "post",
         },
         {
           id: "like",
           text: "Like or reply to someone else's note",
-          done: (e) => e.type === "nostr:published" && e.client === "chirp" && (e.kind === 7 || e.kind === 1 || e.kind === 6),
-          hint: "A like is a tiny event too: kind 7. Replies are kind 1 notes that point to another note.",
+          done: (e) => e.type === "nostr:note-action" && e.client === "chirp" && (e.action === "like" || e.action === "reply") &&
+            !!e.targetPubkey && e.targetPubkey !== e.pubkey,
+          hint: "Use Like or Reply on another person's note. At least one relay must accept the action.",
         },
       ],
       quiz: {

@@ -106,6 +106,13 @@ export interface Finished {
   length: number;
   pieces: number;
   finishedAt: number;
+  checks?: DownloadChecks; // Older history rows may not record individual verification attempts.
+}
+
+interface DownloadChecks {
+  rejectedPiece: boolean;
+  rejectedMetadata: boolean;
+  verifiedMetadata: boolean;
 }
 
 interface RuntimeState {
@@ -132,7 +139,7 @@ export const useFinished = create<{ byProfile: Record<ProfileId, Finished[]>; ad
       add: (p, f) => set((s) => ({ byProfile: { ...s.byProfile, [p]: [...(s.byProfile[p] ?? []).filter((x) => x.infoHash !== f.infoHash), f] } })),
       remove: (p, h) => set((s) => ({ byProfile: { ...s.byProfile, [p]: (s.byProfile[p] ?? []).filter((x) => x.infoHash !== h) } })),
     }),
-    { name: "lab:torrents", storage: idbStorage(), version: 1 },
+    { name: "lab:torrents", storage: idbStorage(), version: 1, partialize: (s) => ({ byProfile: s.byProfile }) },
   ),
 );
 
@@ -275,6 +282,28 @@ export function removeJob(profile: ProfileId, infoHash: string) {
 
 function finishedJob(profile: ProfileId, infoHash: string) {
   return useFinished.getState().byProfile[profile]?.find((f) => f.infoHash === infoHash);
+}
+
+function downloadChecks(job: Job): DownloadChecks {
+  return {
+    rejectedPiece: job.pieces.some((piece) => piece.attempts.some((attempt) => !attempt.ok)),
+    rejectedMetadata: job.metaAttempts.some((attempt) => !attempt.ok),
+    verifiedMetadata: job.metaAttempts.some((attempt) => attempt.ok),
+  };
+}
+
+/** Evidence from one user's matching download, including verification attempts saved with history. */
+export function useDownloadEvidence(profile: ProfileId, infoHash: string, source: Job["source"]) {
+  const job = useTorrents((s) => s.jobs[key(profile, infoHash)]);
+  const record = useFinished((s) => Object.hasOwn(s.byProfile, profile)
+    ? s.byProfile[profile].find((f) => f.infoHash === infoHash && f.source === source)
+    : undefined);
+  const live = job?.source === source ? job : undefined;
+  return {
+    added: !!(live || record),
+    finished: live?.phase === "done" || !!record,
+    checks: live ? downloadChecks(live) : record?.checks,
+  };
 }
 
 function start(job: Job) {
@@ -476,6 +505,7 @@ function finish(job: Job, h: Hidden) {
     length: meta.length,
     pieces: meta.pieces.length,
     finishedAt: job.finishedAt,
+    checks: downloadChecks(job),
   });
   os.emit({ type: "torrent:completed", infoHash: job.infoHash, path: saved });
   os.notify(`${meta.name} downloaded and verified`, { kind: "success" });

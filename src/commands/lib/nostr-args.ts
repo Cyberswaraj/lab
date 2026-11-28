@@ -1,5 +1,6 @@
 import type { NostrFilter } from "../../os/types";
 import { nip19Decode, toPubkeyHex } from "../../nostr/nip19";
+import { parseRelayAddress } from "../../nostr/relay-address";
 
 /*
  * Pure argument handling for the `nostr` command (no OS calls, so it is unit-tested in node):
@@ -177,11 +178,7 @@ export function parseSets(items: string[]): Record<string, string> {
 
 /** Relay URL as typed ("relay.damus.io" → "wss://relay.damus.io"). */
 export function relayArg(s: string): string {
-  let u = s.trim();
-  if (!/^wss?:\/\//.test(u)) {
-    if (/^[a-z]+:\/\//i.test(u)) throw new ArgError(`"${s}" is not a relay address (they start with wss://)`);
-    u = `${/^(localhost|127\.)/.test(u) ? "ws" : "wss"}://${u}`;
-  }
-  if (!/^wss?:\/\/[^\s/]+/.test(u)) throw new ArgError(`"${s}" is not a relay address`);
-  return u.replace(/\/+$/, "");
+  const url = parseRelayAddress(s);
+  if (!url) throw new ArgError(`"${s}" is not a valid WebSocket relay URL`);
+  return url;
 }

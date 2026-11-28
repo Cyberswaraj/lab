@@ -82,22 +82,30 @@ export type OsEvent =
   | { type: "gpg:encrypted"; mode: "symmetric" | "public"; path?: Path; recipients?: string[] }
   | { type: "gpg:decrypted"; mode: "symmetric" | "public"; path?: Path; ok: boolean }
   | { type: "gpg:signed"; path?: Path; detached: boolean }
-  | { type: "gpg:verified"; path?: Path; ok: boolean; signer?: string }
-  | { type: "mail:sent"; from: string; to: string; encrypted: boolean; signed: boolean }
-  | { type: "mail:opened"; id: string; encrypted: boolean; decrypted: boolean }
+  | {
+      type: "gpg:verified";
+      path?: Path;
+      ok: boolean;
+      signer?: string;
+      signerFingerprint?: string;
+      detached?: { data: Uint8Array; signature: Uint8Array; signaturePath?: Path };
+    }
   | { type: "wallet:created"; fingerprint: string }
   | { type: "wallet:restored"; fingerprint: string }
   | { type: "wallet:signed"; address: string }
   | { type: "lesson:step"; lesson: string; step: number }
   /* Nostr (course nostr-101). `client` is who did it: "chirp", "flock.lab", "inspector" or "cli". */
   | { type: "nostr:identity"; npub: string; source: "generated" | "imported" | "seed" }
-  | { type: "nostr:relays"; relays: string[] } // the user's relay list changed
-  | { type: "nostr:published"; client: string; kind: number; id: string; relays: string[]; accepted: number }
+  | { type: "nostr:relays"; relays: string[]; added: string[] } // the user's relay list changed
+  | { type: "nostr:published"; client: string; kind: number; id: string; pubkey: string; relays: string[]; accepted: number; acceptedRelays: string[] }
+  | { type: "nostr:note-action"; client: string; action: "post" | "reply" | "like"; pubkey: string; targetPubkey?: string } // acknowledged by a relay
+  | { type: "nostr:tamper-rejected"; pubkey: string }
   | { type: "nostr:subscribed"; client: string; filters: NostrFilter[]; relays: string[] }
   /** A client showed something: a feed, a profile (`pubkey`), a note, or raw JSON. `mine` = the user's own pubkey. */
   | { type: "nostr:viewed"; client: string; what: "feed" | "profile" | "note" | "json" | "follows"; pubkey?: string; mine: boolean }
   | { type: "nostr:advanced"; client: string; on: boolean } // advanced (under-the-hood) mode toggled
   | { type: "nostr:followed"; client: string; pubkey: string; follow: boolean }
+  | { type: "nostr:follow-list-read"; client: string; owner: string; eventId: string; targets: string[] }
   | { type: "nostr:verified"; client: string; id: string; ok: boolean } // event id + signature checked in the UI
   | { type: "custom"; name: string; data?: unknown };
 
@@ -131,6 +139,8 @@ export interface AppProps {
   args: AppArgs;
   /** Change this window's title bar text. */
   setTitle(title: string): void;
+  /** Register the name of a dirty document, or clear it once saved. */
+  setUnsavedDocument(name?: string): void;
   close(): void;
 }
 
@@ -221,8 +231,8 @@ export interface CommandManifest {
 export interface LessonTask {
   id: string;
   text: ReactNode; // "Download the .torrent file"
-  /** Return true when this event completes the task. */
-  done(event: OsEvent): boolean;
+  /** Return true when this event completes the task. Omitted for app-backed checks. */
+  done?(event: OsEvent): boolean;
   hint?: ReactNode;
 }
 
@@ -260,11 +270,11 @@ export interface OsApi {
   /** All local users, in creation order. */
   profiles(): Profile[];
   /** Log in as another user. Goes through the login screen if that user has a password. */
-  switchProfile(id: ProfileId): void;
+  switchProfile(id: ProfileId): Promise<void>;
   /** Create a local user (and /home/<username>/{Desktop,Documents,Downloads}). Throws on an invalid or taken username. */
   createUser(input: { name: string; username: string; password?: string; colour?: string }): Profile;
-  /** Close all windows and go back to the login screen. */
-  logout(): void;
+  /** Close all windows and go back to the login screen, unless the user cancels. */
+  logout(): Promise<boolean>;
   openApp(appId: string, args?: AppArgs): string; // returns windowId
   /** Open a file with its default app (or File Opener). */
   openFile(path: Path, appId?: string): void;

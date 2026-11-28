@@ -4,7 +4,7 @@ import type { NostrEvent } from "../../crypto/wallet";
 import { followsOf, ingestProfile, loadProfiles } from "../../nostr/events";
 import { useMyKeys, useMyRelays } from "../../nostr/identity";
 import { nip19Decode, toPubkeyHex } from "../../nostr/nip19";
-import { subscribe } from "../../nostr/pool";
+import { compareNewest, subscribe } from "../../nostr/pool";
 import type { NostrFilter } from "../../os/types";
 
 /* flock.lab data: live subscriptions per page (recorded for advanced mode), follow list, threads (NIP-10). */
@@ -47,7 +47,7 @@ export function ingest(ev: NostrEvent) {
     if (!useFlock.getState().notes[ev.id]) useFlock.setState((s) => ({ notes: { ...s.notes, [ev.id]: ev } }));
   } else if (ev.kind === 3) {
     const cur = useFlock.getState().follows[ev.pubkey];
-    if (!cur || cur.created_at < ev.created_at) useFlock.setState((s) => ({ follows: { ...s.follows, [ev.pubkey]: ev } }));
+    if (!cur || compareNewest(ev, cur) < 0) useFlock.setState((s) => ({ follows: { ...s.follows, [ev.pubkey]: ev } }));
   }
 }
 
@@ -129,9 +129,10 @@ export function useProfiles(pubkeys: string[]) {
 /** The newest follow list (kind 3) of `pubkey`, kept live. */
 export function useFollowList(pubkey: string | undefined, label = "follow list") {
   const filters = useMemo(() => (pubkey ? [{ kinds: [3], authors: [pubkey], limit: 1 }] : null), [pubkey]);
-  const { eose } = useSub(label, filters);
+  const { eose, events } = useSub(label, filters);
   const list = useFlock((s) => (pubkey ? s.follows[pubkey] : undefined));
-  return { list, follows: useMemo(() => followsOf(list), [list]), loaded: eose || !!list };
+  const received = useMemo(() => events.filter((ev) => ev.kind === 3 && ev.pubkey === pubkey).sort(compareNewest)[0], [events, pubkey]);
+  return { list, received, follows: useMemo(() => followsOf(list), [list]), loaded: eose || !!list };
 }
 
 /** The user's own follow list. The site root keeps it live (`useFollowList(me)`) and sets `myFollowsLoaded`. */

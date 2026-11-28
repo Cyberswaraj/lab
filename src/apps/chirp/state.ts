@@ -23,6 +23,7 @@ export interface ChirpCtx {
   /** My follow list (pubkeys), undefined while loading. */
   follows: string[] | undefined;
   setFollows(f: string[]): void;
+  receivedList?: NostrEvent;
   reportFilters(f: ActiveFilters | null): void;
 }
 

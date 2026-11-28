@@ -30,18 +30,20 @@ export function LessonsSidebar() {
   const Body = step.body;
   const quizKey = `${lesson.id}/${s.stepIdx}`;
   const chosen = s.quizAnswers[quizKey];
+  const objectivesDone = (l: typeof lesson, i: number) => {
+    const st = l.steps[i];
+    const tasksOk = (st.tasks ?? []).every((t) => s.doneTasks[`${l.id}/${i}/${t.id}`]);
+    const quizOk = !st.quiz || s.quizAnswers[`${l.id}/${i}`] === st.quiz.answer;
+    return tasksOk && quizOk;
+  };
   const stepDone = (i: number) => {
     const st = lesson.steps[i];
-    const tasksOk = (st.tasks ?? []).every((t) => s.doneTasks[`${lesson.id}/${i}/${t.id}`]);
-    const quizOk = !st.quiz || s.quizAnswers[`${lesson.id}/${i}`] === st.quiz.answer;
-    return tasksOk && quizOk && (!!st.tasks?.length || !!st.quiz || i < s.stepIdx);
+    return objectivesDone(lesson, i) && (!!st.tasks?.length || !!st.quiz || i < s.stepIdx);
   };
-  const lessonDone = (li: number) => {
-    const l = lessons[li];
-    return l.steps.every((st, i) => (st.tasks ?? []).every((t) => s.doneTasks[`${l.id}/${i}/${t.id}`]));
-  };
+  const lessonDone = (li: number) => lessons[li].steps.every((_, i) => objectivesDone(lessons[li], i));
   const tasks = step.tasks ?? [];
   const allTasksDone = tasks.length > 0 && tasks.every((t) => s.doneTasks[`${lesson.id}/${s.stepIdx}/${t.id}`]);
+  const currentDone = objectivesDone(lesson, s.stepIdx);
   const isLast = s.lessonIdx === lessons.length - 1 && s.stepIdx === lesson.steps.length - 1;
   const isLastStep = s.stepIdx === lesson.steps.length - 1;
 
@@ -111,7 +113,9 @@ export function LessonsSidebar() {
             })}
             {allTasksDone && (
               <li className="lessons-alldone">
-                <Icon.sparkle /> Done! {isLast ? "That was the last step." : "Press Next to continue."}
+                <Icon.sparkle /> {currentDone
+                  ? `Done! ${isLast ? "That was the last step." : "Press Next to continue."}`
+                  : "Tasks done. Try the quick check."}
               </li>
             )}
           </ul>
@@ -146,7 +150,7 @@ export function LessonsSidebar() {
         <span className="lessons-nav-count">
           {s.stepIdx + 1} / {lesson.steps.length}
         </span>
-        <Button variant={allTasksDone || !tasks.length ? "primary" : "secondary"} trailing={<Icon.chevronRight />} onClick={s.next} disabled={isLast}>
+        <Button variant={currentDone ? "primary" : "secondary"} trailing={<Icon.chevronRight />} onClick={s.next} disabled={isLast}>
           {isLastStep && !isLast ? "Next lesson" : "Next"}
         </Button>
       </footer>

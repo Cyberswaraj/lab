@@ -7,7 +7,8 @@ import { os, useProfile } from "../os/api";
 import { Badge, Button, Callout, CopyButton, Field, Input, Verdict } from "../os/ui/kit";
 import { SUGGESTED_RELAYS } from "./config";
 import { kindName, serialiseForId } from "./events";
-import { generateIdentity, identityFromSeed, importIdentity, normaliseRelay, setMyRelays, useMyKeys, useMyRelays } from "./identity";
+import { generateIdentity, identityFromSeed, importIdentity, setMyRelays, useMyKeys, useMyRelays } from "./identity";
+import { parseRelayAddress, RELAY_ADDRESS_HELP } from "./relay-address";
 import { useRelayLog, type Frame } from "./pool";
 import "./ui.css";
 
@@ -78,10 +79,14 @@ export function RelayEditor() {
   const relays = useMyRelays();
   const status = useRelayLog((s) => s.status);
   const [url, setUrl] = useState("");
+  const [error, setError] = useState("");
   const add = (u: string) => {
-    if (!u.trim()) return;
-    setMyRelays([...relays, { url: normaliseRelay(u), read: true, write: true }]);
+    const address = parseRelayAddress(u);
+    if (!address) return setError(RELAY_ADDRESS_HELP);
+    if (relays.some((r) => r.url === address)) return setError("That relay is already in your list.");
+    setMyRelays([...relays, { url: address, read: true, write: true }]);
     setUrl("");
+    setError("");
   };
   return (
     <div className="nostrui-relays">
@@ -120,9 +125,10 @@ export function RelayEditor() {
         </tbody>
       </table>
       <div className="nostrui-row">
-        <Input mono placeholder="wss://relay.example.com" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add(url)} />
+        <Input mono placeholder="wss://relay.example.com" value={url} aria-invalid={!!error} onChange={(e) => { setUrl(e.target.value); setError(""); }} onKeyDown={(e) => e.key === "Enter" && add(url)} />
         <Button onClick={() => add(url)}>Add relay</Button>
       </div>
+      {error && <p role="alert">{error}</p>}
       <p className="nostrui-muted">
         Suggestions:{" "}
         {SUGGESTED_RELAYS.filter((s) => !relays.some((r) => r.url === s)).map((s) => (

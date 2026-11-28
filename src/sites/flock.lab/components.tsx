@@ -170,7 +170,6 @@ export function FollowButton({ pubkey }: { pubkey: string }) {
       const ok = results.filter((r) => r.ok).length;
       if (!ok) throw new Error(results[0]?.message || "no relay to write to");
       useFlock.setState((s) => ({ follows: { ...s.follows, [keys.pubkeyHex]: event } }));
-      os.emit({ type: "nostr:followed", client: CLIENT, pubkey, follow: !following });
     } catch (e) {
       os.notify(`Couldn't update your follow list: ${e instanceof Error ? e.message : String(e)}`, { kind: "error" });
     } finally {

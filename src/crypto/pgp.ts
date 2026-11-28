@@ -264,7 +264,7 @@ export const pgp = {
       return { ok: false, keyId, data, reason: "No public key" };
     }
     const ok = await result.signatures[0].verified.then(() => true).catch(() => false);
-    bus.emit({ type: "gpg:verified", ok, signer: signerKey.userId, path });
+    bus.emit({ type: "gpg:verified", ok, signer: signerKey.userId, signerFingerprint: signerKey.fingerprint, path });
     return { ok, keyId, signer: signerKey.userId, data, reason: ok ? undefined : "BAD signature" };
   },
 
@@ -274,21 +274,23 @@ export const pgp = {
     signature: Uint8Array,
     profile: ProfileId = current(),
     path?: Path,
+    signaturePath?: Path,
   ): Promise<{ ok: boolean; signer?: string; keyId: string; reason?: string }> {
+    const detached = { data, signature, signaturePath };
     const sig = isArmored(signature)
       ? await openpgp.readSignature({ armoredSignature: new TextDecoder().decode(signature) })
       : await openpgp.readSignature({ binarySignature: signature });
     const keyId = sig.getSigningKeyIDs()[0]?.toHex().toUpperCase() ?? "";
     const signerKey = ring(profile).find((k) => k.fingerprint.endsWith(keyId));
     if (!signerKey) {
-      bus.emit({ type: "gpg:verified", ok: false, path });
+      bus.emit({ type: "gpg:verified", ok: false, path, detached });
       return { ok: false, keyId, reason: "No public key" };
     }
     const verificationKeys = await openpgp.readKey({ armoredKey: signerKey.publicArmored });
     const message = await openpgp.createMessage({ binary: data });
     const result = await openpgp.verify({ message, signature: sig, verificationKeys });
     const ok = await result.signatures[0].verified.then(() => true).catch(() => false);
-    bus.emit({ type: "gpg:verified", ok, signer: signerKey.userId, path });
+    bus.emit({ type: "gpg:verified", ok, signer: signerKey.userId, signerFingerprint: signerKey.fingerprint, path, detached });
     return { ok, signer: signerKey.userId, keyId, reason: ok ? undefined : "BAD signature" };
   },
 
@@ -304,7 +306,7 @@ export const pgp = {
     const verificationKeys = await openpgp.readKey({ armoredKey: signerKey.publicArmored });
     const result = await openpgp.verify({ message, verificationKeys });
     const ok = await result.signatures[0].verified.then(() => true).catch(() => false);
-    bus.emit({ type: "gpg:verified", ok, signer: signerKey.userId, path });
+    bus.emit({ type: "gpg:verified", ok, signer: signerKey.userId, signerFingerprint: signerKey.fingerprint, path });
     return { ok, keyId, signer: signerKey.userId, text: message.getText(), reason: ok ? undefined : "BAD signature" };
   },
 };

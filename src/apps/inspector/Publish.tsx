@@ -6,6 +6,7 @@ import { kindName, serialiseForId } from "../../nostr/events";
 import { signAsMe, useMyKeys } from "../../nostr/identity";
 import { publish, type PublishResult } from "../../nostr/pool";
 import { Json } from "../../nostr/ui";
+import { os } from "../../os/api";
 import { Badge, Button, Callout, Hash, Input, TextArea, Verdict } from "../../os/ui/kit";
 import { CLIENT, useRelayChoice } from "./state";
 
@@ -42,8 +43,8 @@ function Results({ results }: { results: PublishResult[] | null }) {
   return (
     <div className="inspector-okays">
       {results.map((r) => (
-        <Verdict key={r.relay} ok={r.ok} detail={<code>["OK", id, {String(r.ok)}, "{r.message}"]</code>}>
-          {r.relay.replace(/^wss?:\/\//, "")}: {r.ok ? "accepted" : "rejected"}
+        <Verdict key={r.relay} ok={r.ok} detail={r.ack ? <code>{JSON.stringify(r.ack)}</code> : "No OK frame was received."}>
+          {r.relay.replace(/^wss?:\/\//, "")}: {r.ack ? (r.ok ? "accepted" : "rejected") : "no acknowledgement"}
           {r.message ? ` (${r.message})` : ""}
         </Verdict>
       ))}
@@ -97,6 +98,7 @@ export function PublishPanel() {
     try {
       const res = await publish({ client: CLIENT, event: ev, relays: selected });
       (bad ? setSentBad : setSent)(res);
+      if (bad && res.some((r) => r.ack?.[2] === false)) os.emit({ type: "nostr:tamper-rejected", pubkey: ev.pubkey });
     } finally {
       setBusy(false);
     }
@@ -185,7 +187,7 @@ export function PublishPanel() {
             Send the tampered event anyway
           </Button>
           <Results results={sentBad} />
-          {sentBad?.some((r) => !r.ok) && <Callout tone="ok">Relays check the id and signature of every event, so a forged or changed event never gets stored.</Callout>}
+          {sentBad?.some((r) => r.ack?.[2] === false) && <Callout tone="ok">The changed event failed the local id check, and a relay replied that it did not accept it.</Callout>}
         </section>
       )}
     </div>

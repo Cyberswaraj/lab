@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { fetchFollowList, followsOf } from "../../nostr/events";
+import type { NostrEvent } from "../../crypto/wallet";
+import { followsOf } from "../../nostr/events";
 import { useMyKeys, useMyRelays } from "../../nostr/identity";
 import { toPubkeyHex } from "../../nostr/nip19";
-import { useRelayLog } from "../../nostr/pool";
+import { compareNewest, subscribe, useRelayLog } from "../../nostr/pool";
 import { AdvancedToggle, Json, NeedsIdentity } from "../../nostr/ui";
 import { FrameLog } from "../../nostr/ui";
 import type { AppProps } from "../../os/types";
@@ -35,6 +36,7 @@ function Chirp({ args, setTitle }: AppProps) {
   const [view, setView] = useState<View>({ type: "home" });
   const [advanced, setAdvanced] = useState(false);
   const [follows, setFollows] = useState<string[] | undefined>(undefined);
+  const [receivedList, setReceivedList] = useState<NostrEvent>();
   const [active, setActive] = useState<ActiveFilters | null>(null);
   const [search, setSearch] = useState("");
   const [searchError, setSearchError] = useState(false);
@@ -45,20 +47,25 @@ function Chirp({ args, setTitle }: AppProps) {
     if (p) setView({ type: "profile", pubkey: p });
   }, [args.pubkey]);
 
-  // My follow list (kind 3), needed for Home and the Follow buttons. Reloaded when my relays change.
+  // Keep Home in sync with kind-3 events published by the other clients.
   useEffect(() => {
-    let live = true;
+    setReceivedList(undefined);
     setFollows(undefined);
-    void fetchFollowList(me, CLIENT).then((list) => {
-      if (!live) return;
-      const f = followsOf(list);
-      setFollows(f);
-      queueProfiles([me, ...f]);
-    });
     queueProfiles([me]);
-    return () => {
-      live = false;
-    };
+    if (!readKey) { setFollows([]); return; }
+    let latest: NostrEvent | undefined;
+    const sub = subscribe({ client: CLIENT, relays: readKey.split(" "), filters: [{ kinds: [3], authors: [me], limit: 1 }],
+      onEvent: (event) => {
+        if (event.kind !== 3 || event.pubkey !== me || (latest && compareNewest(latest, event) <= 0)) return;
+        latest = event;
+        const f = followsOf(event);
+        setReceivedList(event);
+        setFollows(f);
+        queueProfiles([me, ...f]);
+      },
+      onEose: () => { if (!latest) setFollows((current) => current ?? []); },
+    });
+    return sub.close;
   }, [me, readKey]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,8 +74,8 @@ function Chirp({ args, setTitle }: AppProps) {
   }, [view.type]);
 
   const ctx: ChirpCtx = useMemo(
-    () => ({ me, advanced, open: setView, follows, setFollows, reportFilters: setActive }),
-    [me, advanced, follows],
+    () => ({ me, advanced, open: setView, follows, setFollows, receivedList, reportFilters: setActive }),
+    [me, advanced, follows, receivedList],
   );
 
   const go = () => {

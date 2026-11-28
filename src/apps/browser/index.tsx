@@ -2,6 +2,7 @@ import { Component, useCallback, useEffect, useMemo, useRef, useState, type Erro
 import { os, useFiles, useProfile } from "../../os/api";
 import { siteByHost, sites } from "../../os/registry";
 import type { AppManifest, AppProps, Path, SiteManifest } from "../../os/types";
+import { activeWindowId, useWindows } from "../../os/windows";
 import { useDownloads, type DownloadItem } from "./downloads";
 import { displayUrl, HOME, parseUrl } from "./url";
 import "./browser.css";
@@ -60,7 +61,7 @@ interface Nav {
   nonce: number; // bumps on reload to remount the page
 }
 
-function BrowserApp({ args, setTitle }: AppProps) {
+function BrowserApp({ args, setTitle, windowId }: AppProps) {
   const [nav, setNav] = useState<Nav>(() => ({ stack: [normalizeStart(args.url)], idx: 0, nonce: 0 }));
   const href = nav.stack[nav.idx];
   const parsed = useMemo(() => parseUrl(href), [href]);
@@ -155,10 +156,14 @@ function BrowserApp({ args, setTitle }: AppProps) {
   const downloads = useDownloads((s) => s.byProfile[profile.id] ?? NO_DOWNLOADS);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "l") {
+      if (e.defaultPrevented || activeWindowId(useWindows.getState().windows) !== windowId) return;
       e.preventDefault();
-      addrRef.current?.focus();
-      addrRef.current?.select();
+      if (editing === null) setEditing(displayUrl(href)); // The new input auto-focuses and selects its text.
+      else {
+        addrRef.current?.focus();
+        addrRef.current?.select();
+      }
     } else if (e.altKey && e.key === "ArrowLeft" && canBack) setNav((n) => ({ ...n, idx: n.idx - 1 }));
     else if (e.altKey && e.key === "ArrowRight" && canFwd) setNav((n) => ({ ...n, idx: n.idx + 1 }));
   };
@@ -200,7 +205,7 @@ function BrowserApp({ args, setTitle }: AppProps) {
               value={editing}
               onFocus={(e) => e.target.select()}
               onChange={(e) => setEditing(e.target.value)}
-              onBlur={() => setTimeout(() => setEditing(null), 120)}
+              onBlur={() => setEditing(null)}
               onKeyDown={(e) => e.key === "Escape" && (setEditing(null), e.currentTarget.blur())}
               placeholder="Type a .lab address, e.g. pigeon.lab"
             />

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { decodeLossy, looksLikeText } from "../../filetypes/detect";
 import { os } from "../../os/api";
 import { Button, Callout, Icon, StatusBar, Toolbar, ToolbarDivider, ToolbarSpacer, dialog } from "../../os/ui/kit";
 import type { AppManifest, AppProps, Path } from "../../os/types";
+import { confirmDiscard } from "../../os/windows";
 import "./texteditor.css";
 
 /*
@@ -18,7 +19,7 @@ function load(path: Path) {
   return { text: decodeLossy(data), binary: !looksLikeText(data) };
 }
 
-function TextEditor({ args, setTitle, close }: AppProps) {
+function TextEditor({ args, setTitle, setUnsavedDocument, close }: AppProps) {
   const [path, setPath] = useState<Path | undefined>();
   const [text, setText] = useState("");
   const [saved, setSaved] = useState("");
@@ -26,6 +27,8 @@ function TextEditor({ args, setTitle, close }: AppProps) {
   const [editBinary, setEditBinary] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const dirty = text !== saved;
+  const documentName = path ? nameOf(path) : "this new file";
+  useLayoutEffect(() => setUnsavedDocument(dirty ? documentName : undefined), [dirty, documentName, setUnsavedDocument]);
 
   const openPath = useCallback((p: Path) => {
     try {
@@ -48,14 +51,7 @@ function TextEditor({ args, setTitle, close }: AppProps) {
     setTitle(`${dirty ? "• " : ""}${path ? nameOf(path) : "Untitled"} – Text Editor`);
   }, [path, dirty, setTitle]);
 
-  const confirmDiscard = async () =>
-    !dirty ||
-    (await dialog.confirm({
-      title: "Discard unsaved changes?",
-      body: `Your changes to ${path ? nameOf(path) : "this new file"} are not saved.`,
-      confirmLabel: "Discard",
-      danger: true,
-    }));
+  const canReplace = async () => !dirty || (await confirmDiscard([documentName]));
 
   const saveAs = async () => {
     const target = await dialog.pickFile({
@@ -98,7 +94,7 @@ function TextEditor({ args, setTitle, close }: AppProps) {
   };
 
   const newFile = async () => {
-    if (!(await confirmDiscard())) return;
+    if (!(await canReplace())) return;
     setPath(undefined);
     setText("");
     setSaved("");
@@ -107,7 +103,7 @@ function TextEditor({ args, setTitle, close }: AppProps) {
   };
 
   const open = async () => {
-    if (!(await confirmDiscard())) return;
+    if (!(await canReplace())) return;
     const p = await dialog.pickFile({ title: "Open a file", mode: "open", dir: path ? dirOf(path) : os.fs.home() });
     if (p) {
       openPath(p);
@@ -191,7 +187,7 @@ function TextEditor({ args, setTitle, close }: AppProps) {
           {lines} lines · {words} words · {text.length} characters
         </span>
         <span>{readOnly ? "Read-only" : dirty ? "Unsaved" : "Saved"}</span>
-        <Button size="sm" variant="ghost" onClick={async () => (await confirmDiscard()) && close()}>
+        <Button size="sm" variant="ghost" onClick={close}>
           Close
         </Button>
       </StatusBar>

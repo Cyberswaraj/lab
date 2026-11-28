@@ -1,15 +1,43 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useDownloadEvidence } from "../../apps/torrents/engine";
 import { getTorrent } from "../../content/torrents";
 import { sha1Hex } from "../../crypto/torrent";
 import { os } from "../../os/api";
+import { useLessons } from "../../os/lessons";
+import { lessons } from "../../os/registry";
+import { useSystem } from "../../os/store";
 import type { Lesson, OsEvent } from "../../os/types";
 import { OpenApp } from "../../os/ui/kit";
 import "./lesson.css";
 
 const BOOK = "freedom-tech-handbook";
 const ISO = "swaraj-linux-1-0";
-const infoHashOf = (id: string) => getTorrent(id)?.meta.infoHash ?? "";
+const LESSON = "04-torrents";
+const SWARM_STEP = 3;
+const MAGNET_STEP = 4;
 const isTorrentPath = (p: string) => p.toLowerCase().endsWith(".torrent");
+
+// These tasks use the simulation's state, not transient event-bus notifications.
+const stateTask = () => false;
+
+function DownloadTaskEvidence({ step }: { step: typeof SWARM_STEP | typeof MAGNET_STEP }) {
+  const profile = useSystem((s) => s.profile);
+  const magnet = step === MAGNET_STEP;
+  const { added, finished, checks } = useDownloadEvidence(profile, getTorrent(magnet ? ISO : BOOK)!.meta.infoHash, magnet ? "magnet" : "file");
+  const { rejectedPiece, rejectedMetadata, verifiedMetadata } = checks ?? {};
+  useEffect(() => {
+    const state = useLessons.getState();
+    if (useSystem.getState().profile !== profile || state.stepIdx !== step || lessons[state.lessonIdx]?.id !== LESSON) return;
+    const evidence = magnet
+      ? { magnet: added, fake: rejectedMetadata, meta: verifiedMetadata, iso: finished }
+      : { add: added, bad: rejectedPiece, done: finished };
+    for (const [id, proved] of Object.entries(evidence)) {
+      const key = `${LESSON}/${step}/${id}`;
+      if (proved && !state.doneTasks[key]) state.markTask(key);
+    }
+  }, [profile, step, magnet, added, finished, rejectedPiece, rejectedMetadata, verifiedMetadata]);
+  return null;
+}
 
 /* ---------- widget: cut a message into pieces and fingerprint each one ---------- */
 
@@ -71,7 +99,7 @@ function PieceWidget() {
 const openSite = (path = "/") => os.openApp("browser", { url: `http://seedhaven.lab${path}` });
 
 const lesson: Lesson = {
-  id: "04-torrents",
+  id: LESSON,
   order: 4,
   title: "Torrents",
   summary: "Download one file from many strangers, and use hashes to catch the ones who cheat.",
@@ -173,6 +201,7 @@ const lesson: Lesson = {
       title: "Download from the swarm",
       body: () => (
         <>
+          <DownloadTaskEvidence step={SWARM_STEP} />
           <p>
             Now open the same .torrent in <strong>Torrents</strong> (double-click it in Files, or press{" "}
             <strong>Open in Torrents</strong> in File Opener).
@@ -193,12 +222,12 @@ const lesson: Lesson = {
         </>
       ),
       tasks: [
-        { id: "add", text: "Open the .torrent in Torrents", done: (e) => e.type === "torrent:added" && e.source === "file" },
-        { id: "bad", text: "See a bad piece get thrown away", done: (e) => e.type === "torrent:piece" && !e.ok },
+        { id: "add", text: "Open the .torrent in Torrents", done: stateTask },
+        { id: "bad", text: "See a bad piece get thrown away", done: stateTask },
         {
           id: "done",
           text: "Finish the download",
-          done: (e) => e.type === "torrent:completed" && e.infoHash !== infoHashOf(ISO),
+          done: stateTask,
           hint: "When it is done, press Open to look at what you downloaded. It is in ~/Downloads.",
         },
       ],
@@ -213,6 +242,7 @@ const lesson: Lesson = {
       title: "Magnet links",
       body: () => (
         <>
+          <DownloadTaskEvidence step={MAGNET_STEP} />
           <p>
             A <strong>magnet link</strong> is a .torrent without the file: it carries only the <strong>info hash</strong>.
             Your client asks peers for the rest (the file list and piece hashes), then checks that what they sent hashes
@@ -232,13 +262,13 @@ const lesson: Lesson = {
         </>
       ),
       tasks: [
-        { id: "magnet", text: "Add a magnet link to Torrents", done: (e) => e.type === "torrent:added" && e.source === "magnet" },
-        { id: "fake", text: "See fake metadata rejected", done: (e) => e.type === "torrent:metadata" && !e.verified },
-        { id: "meta", text: "Get the real metadata, checked against the info hash", done: (e) => e.type === "torrent:metadata" && e.verified },
+        { id: "magnet", text: "Add a magnet link to Torrents", done: stateTask },
+        { id: "fake", text: "See fake metadata rejected", done: stateTask },
+        { id: "meta", text: "Get the real metadata, checked against the info hash", done: stateTask },
         {
           id: "iso",
           text: "Finish the magnet download",
-          done: (e) => e.type === "torrent:completed" && e.infoHash === infoHashOf(ISO),
+          done: stateTask,
         },
       ],
       quiz: {

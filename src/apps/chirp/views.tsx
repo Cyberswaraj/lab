@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { NostrEvent } from "../../crypto/wallet";
-import { displayName, followsOf, ingestProfile, publishProfile, setFollow, useProfileMeta } from "../../nostr/events";
+import { displayName, followsOf, patchProfile, reportFollowRead, setFollow, useProfileMeta } from "../../nostr/events";
 import { useMyKeys } from "../../nostr/identity";
 import { npubEncode, shortNpub } from "../../nostr/nip19";
 import type { PublishResult } from "../../nostr/pool";
@@ -55,10 +55,13 @@ function NoteList({ feed, empty }: { feed: Feed; empty: ReactNode }) {
 }
 
 export function HomeView() {
-  const { me, follows, reportFilters, open } = useChirp();
+  const { me, follows, receivedList, reportFilters, open } = useChirp();
   const down = useAllRelaysDown();
   const filters = useMemo(() => (follows ? [{ kinds: [1, 6], authors: [...new Set([...follows, me])], limit: 100 }] : null), [follows, me]);
   const feed = useFeed("Home: notes and reposts by people you follow (and you)", filters, reportFilters);
+  useEffect(() => {
+    if (follows && followsOf(receivedList).every((target) => follows.includes(target))) reportFollowRead(CLIENT, receivedList);
+  }, [follows, receivedList]);
   useEffect(() => {
     os.emit({ type: "nostr:viewed", client: CLIENT, what: "feed", mine: false });
   }, []);
@@ -137,7 +140,6 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
       setResults(r.results);
       if (r.results.some((x) => x.ok)) {
         setFollows(followsOf(r.event));
-        os.emit({ type: "nostr:followed", client: CLIENT, pubkey, follow: !isFollowing });
       }
     } catch (e) {
       os.notify(errText(e), { kind: "error" });
@@ -221,7 +223,8 @@ export function SettingsView() {
   const keys = useMyKeys();
   const { me, reportFilters } = useChirp();
   const meta = useProfileMeta(me);
-  const [form, setForm] = useState<Record<string, string>>({});
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const form = { ...meta, ...edits };
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<PublishResult[] | null>(null);
   const [showNsec, setShowNsec] = useState(false);
@@ -229,22 +232,13 @@ export function SettingsView() {
   const filters = useMemo(() => [{ kinds: [0], authors: [me], limit: 1 }], [me]);
   useFeed("Settings: your current profile (kind 0)", filters, reportFilters);
 
-  useEffect(() => {
-    setForm({
-      name: meta?.name ?? "",
-      display_name: meta?.display_name ?? "",
-      about: meta?.about ?? "",
-      picture: meta?.picture ?? "",
-      website: meta?.website ?? "",
-    });
-  }, [meta]);
+  useEffect(() => { setEdits({}); }, [me]);
 
   const save = async () => {
     setBusy(true);
     try {
-      // Kind 0 replaces the whole profile: keep fields other apps set (nip05, lud16, banner…).
-      const r = await publishProfile(CLIENT, { ...(meta ?? {}), ...form });
-      ingestProfile(r.event);
+      const r = await patchProfile(CLIENT, me, edits);
+      if (r.results.some((result) => result.ok)) setEdits({});
       setResults(r.results);
     } catch (e) {
       os.notify(errText(e), { kind: "error" });
@@ -263,17 +257,17 @@ export function SettingsView() {
         <div className="chirp-form">
           {FIELDS.map((f) => (
             <Field key={f.key} label={f.label} hint={f.hint}>
-              <Input value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
+              <Input disabled={busy} value={form[f.key] ?? ""} onChange={(e) => setEdits({ ...edits, [f.key]: e.target.value })} />
             </Field>
           ))}
           <div className="chirp-form-wide">
             <Field label="About">
-              <TextArea rows={3} value={form.about ?? ""} onChange={(e) => setForm({ ...form, about: e.target.value })} />
+              <TextArea disabled={busy} rows={3} value={form.about ?? ""} onChange={(e) => setEdits({ ...edits, about: e.target.value })} />
             </Field>
           </div>
         </div>
         <div className="chirp-row">
-          <Button variant="primary" disabled={busy} onClick={() => void save()}>
+          <Button variant="primary" disabled={busy || !Object.keys(edits).length} onClick={() => void save()}>
             {busy ? "Saving…" : "Save profile"}
           </Button>
         </div>

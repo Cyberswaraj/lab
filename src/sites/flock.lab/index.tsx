@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { reportFollowRead } from "../../nostr/events";
 import { useMyKeys } from "../../nostr/identity";
 import { npubEncode } from "../../nostr/nip19";
 import { AdvancedToggle, Json, NeedsIdentity } from "../../nostr/ui";
@@ -78,7 +79,7 @@ function Shell(props: SiteProps) {
   const compose = useFlock((s) => s.compose);
   const [q, setQ] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
-  const { loaded } = useFollowList(keys.pubkeyHex, "your follow list");
+  const { loaded, list, received } = useFollowList(keys.pubkeyHex, "your follow list");
   useEffect(() => {
     if (loaded) useFlock.setState({ myFollowsLoaded: true });
   }, [loaded]);
@@ -87,6 +88,9 @@ function Shell(props: SiteProps) {
   }, [path]);
 
   const section = path.startsWith("/latest") ? "latest" : path.startsWith("/settings") ? "settings" : path === "/" || path === "" ? "people" : "";
+  useEffect(() => {
+    if (section === "people" && received && received.id === list?.id) reportFollowRead(CLIENT, received);
+  }, [section, list, received]);
   const search = (e: FormEvent) => {
     e.preventDefault();
     const t = q.trim();

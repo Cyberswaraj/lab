@@ -17,9 +17,8 @@ export function idbStorage<S>(): PersistStorage<S> {
   };
 }
 
-/** Wipe everything the lab stored in this browser and reload. */
+/** Wipe everything the lab stored in this browser. */
 export async function resetLab(): Promise<void> {
   await clear();
   localStorage.clear();
-  location.reload();
 }

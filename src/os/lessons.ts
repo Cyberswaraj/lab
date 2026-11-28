@@ -1,17 +1,32 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { Opened } from "../apps/mail/keys";
+import { ownerOf, sameAddress, useMail, type StoredMail } from "../apps/mail/store";
+import { useWallet } from "../apps/wallet/store";
 import { bus } from "./bus";
 import { idbStorage } from "./persist";
+import { listProfiles } from "./profiles";
 import { lessons } from "./registry";
+import { useSystem } from "./store";
+import type { Profile, ProfileId } from "./types";
 
-/** Lesson progress: current lesson/step, completed tasks, answered quizzes. Persisted. */
-interface LessonState {
+interface LessonProgress {
   lessonIdx: number;
   stepIdx: number;
   doneTasks: Record<string, true>; // `${lessonId}/${stepIdx}/${taskId}`
   quizAnswers: Record<string, number>; // `${lessonId}/${stepIdx}` -> chosen option
-  open: boolean; // sidebar expanded
+  mailExercise?: { partner: ProfileId; plain?: string; encrypted?: string; signed?: string };
+  walletRecovery?: { partner: ProfileId; sourceCreated: number; startedAt: number };
+}
+
+interface SavedLessons {
+  byProfile: Record<ProfileId, LessonProgress>;
+  open: boolean; // browser-wide sidebar preference
+}
+
+/** Active profile's progress, projected from the persisted per-profile records. */
+interface LessonState extends SavedLessons, LessonProgress {
   go(lessonIdx: number, stepIdx: number): void;
   next(): void;
   prev(): void;
@@ -20,55 +35,179 @@ interface LessonState {
   setOpen(open: boolean): void;
 }
 
+const freshProgress = (): LessonProgress => ({
+  lessonIdx: 0, stepIdx: 0, doneTasks: {}, quizAnswers: {}, mailExercise: undefined, walletRecovery: undefined,
+});
+const progressFor = ({ byProfile }: SavedLessons, id: ProfileId) =>
+  id && Object.hasOwn(byProfile, id) ? { ...freshProgress(), ...byProfile[id] } : freshProgress();
+
+function updateProgress(profile: ProfileId, patch: (p: LessonProgress) => Partial<LessonProgress>) {
+  useLessons.setState((s) => {
+    const current = progressFor(s, profile);
+    const progress = { ...current, ...patch(current) };
+    const byProfile = { ...s.byProfile, [profile]: progress };
+    return profile === useSystem.getState().profile ? { ...progress, byProfile } : { byProfile };
+  });
+}
+
 export const useLessons = create<LessonState>()(
   persist(
-    (set, get) => ({
-      lessonIdx: 0,
-      stepIdx: 0,
-      doneTasks: {},
-      quizAnswers: {},
-      open: true,
-      go: (lessonIdx, stepIdx) => {
-        set({ lessonIdx, stepIdx });
-        const l = lessons[lessonIdx];
-        if (l) bus.emit({ type: "lesson:step", lesson: l.id, step: stepIdx });
-      },
-      next: () => {
-        const { lessonIdx, stepIdx, go } = get();
-        const l = lessons[lessonIdx];
-        if (!l) return;
-        if (stepIdx + 1 < l.steps.length) go(lessonIdx, stepIdx + 1);
-        else if (lessonIdx + 1 < lessons.length) go(lessonIdx + 1, 0);
-      },
-      prev: () => {
-        const { lessonIdx, stepIdx, go } = get();
-        if (stepIdx > 0) go(lessonIdx, stepIdx - 1);
-        else if (lessonIdx > 0) go(lessonIdx - 1, lessons[lessonIdx - 1].steps.length - 1);
-      },
-      markTask: (key) => set((s) => ({ doneTasks: { ...s.doneTasks, [key]: true } })),
-      answer: (key, option) => set((s) => ({ quizAnswers: { ...s.quizAnswers, [key]: option } })),
-      setOpen: (open) => set({ open }),
-    }),
+    (set, get) => {
+      const update = (patch: (p: LessonProgress) => Partial<LessonProgress>) => {
+        const profile = useSystem.getState().profile;
+        if (!profile) return false;
+        updateProgress(profile, patch);
+        return true;
+      };
+      return {
+        ...freshProgress(),
+        byProfile: {},
+        open: true,
+        go: (lessonIdx, stepIdx) => {
+          if (!update(() => ({ lessonIdx, stepIdx }))) return;
+          const l = lessons[lessonIdx];
+          if (l) bus.emit({ type: "lesson:step", lesson: l.id, step: stepIdx });
+        },
+        next: () => {
+          const { lessonIdx, stepIdx, go } = get();
+          const l = lessons[lessonIdx];
+          if (!l) return;
+          if (stepIdx + 1 < l.steps.length) go(lessonIdx, stepIdx + 1);
+          else if (lessonIdx + 1 < lessons.length) go(lessonIdx + 1, 0);
+        },
+        prev: () => {
+          const { lessonIdx, stepIdx, go } = get();
+          if (stepIdx > 0) go(lessonIdx, stepIdx - 1);
+          else if (lessonIdx > 0) go(lessonIdx - 1, lessons[lessonIdx - 1].steps.length - 1);
+        },
+        markTask: (key) => update((s) => ({ doneTasks: { ...s.doneTasks, [key]: true } })),
+        answer: (key, option) => update((s) => ({ quizAnswers: { ...s.quizAnswers, [key]: option } })),
+        setOpen: (open) => set({ open }),
+      };
+    },
     {
       name: "lab:lessons",
       storage: idbStorage(),
-      version: 1,
-      partialize: (s) => ({ lessonIdx: s.lessonIdx, stepIdx: s.stepIdx, doneTasks: s.doneTasks, quizAnswers: s.quizAnswers, open: s.open }) as LessonState,
+      version: 2,
+      partialize: ({ byProfile, open }): SavedLessons => ({ byProfile, open }),
+      // v1 combined every user's work without storing its owner. Only keep the browser-wide display preference.
+      migrate: (saved, version) => version < 2
+        ? { byProfile: {}, open: (saved as { open?: boolean } | null)?.open !== false }
+        : saved as SavedLessons,
+      merge: (saved, current) => {
+        const persisted = saved as Partial<SavedLessons> | undefined;
+        const next = { ...current, byProfile: persisted?.byProfile ?? current.byProfile, open: persisted?.open ?? current.open };
+        return { ...next, ...progressFor(next, useSystem.getState().profile) };
+      },
     },
   ),
 );
+
+useSystem.subscribe(({ profile }, prev) => {
+  if (profile !== prev.profile) useLessons.setState((s) => progressFor(s, profile));
+});
+
+const MAIL_LESSON = "08-encrypted-mail";
+const onStep = (p: LessonProgress, lesson: string, step: number) =>
+  lessons[p.lessonIdx]?.id === lesson && p.stepIdx === step;
+const credit = (p: LessonProgress, lesson: string, step: number, ...ids: string[]) => {
+  const doneTasks = { ...p.doneTasks };
+  for (const id of ids) doneTasks[`${lesson}/${step}/${id}`] = true;
+  return { doneTasks };
+};
+
+const active = (id: ProfileId) => id === useSystem.getState().profile;
+const storedMail = (m: StoredMail) => !m.system && useMail.getState().messages.includes(m);
+
+/** Called after delivery, not from the public event bus. The first qualifying send names the partner. */
+export function recordLessonMailSent(sender: Profile, m: StoredMail) {
+  if (!active(sender.id) || !sameAddress(m.from, sender.email) || !storedMail(m)) return;
+  const receiver = ownerOf(m.to, listProfiles());
+  if (!receiver || receiver.id === sender.id) return;
+  const p = useLessons.getState();
+  const step = p.stepIdx;
+  if (!onStep(p, MAIL_LESSON, step) || (p.mailExercise && p.mailExercise.partner !== receiver.id)) return;
+  const exercise = p.mailExercise ?? { partner: receiver.id };
+  const record = (payload: "plain" | "encrypted" | "signed", ...tasks: string[]) =>
+    updateProgress(sender.id, (current) => ({
+      ...credit(current, MAIL_LESSON, step, ...tasks),
+      mailExercise: { ...exercise, [payload]: m.id },
+    }));
+  if (step === 1 && m.kind === "plain" && !m.signed) record("plain", "plain");
+  // A successful encrypted send already proves that Mail has the recipient's public key.
+  if (step === 3 && m.kind === "encrypted") record("encrypted", "fetch", "enc");
+  if (step === 5 && m.signed) record("signed", "signed");
+}
+
+export function recordLessonMailServerView(viewer: Profile, m: StoredMail) {
+  if (!active(viewer.id) || !storedMail(m)) return;
+  const p = useLessons.getState();
+  if (onStep(p, MAIL_LESSON, 1) && p.mailExercise?.plain === m.id)
+    updateProgress(viewer.id, (current) => credit(current, MAIL_LESSON, 1, "server"));
+  if (onStep(p, MAIL_LESSON, 3) && p.mailExercise?.encrypted === m.id)
+    updateProgress(viewer.id, (current) => credit(current, MAIL_LESSON, 3, "seen"));
+}
+
+/** Only a successful reader operation on the designated payload can credit its sender. */
+export function recordLessonMailRead(reader: Profile, m: StoredMail, result: Opened) {
+  if (!active(reader.id) || !sameAddress(m.to, reader.email) || !storedMail(m)) return;
+  const sender = ownerOf(m.from, listProfiles());
+  if (!sender || sender.id === reader.id) return;
+  const p = progressFor(useLessons.getState(), sender.id);
+  const exercise = p.mailExercise;
+  if (exercise?.partner !== reader.id) return;
+  if (onStep(p, MAIL_LESSON, 4) && m.kind === "encrypted" && exercise.encrypted === m.id)
+    updateProgress(sender.id, (current) => credit(current, MAIL_LESSON, 4, "dec"));
+  if (onStep(p, MAIL_LESSON, 5) && m.signed && exercise.signed === m.id && result.sig.state === "good")
+    updateProgress(sender.id, (current) => credit(current, MAIL_LESSON, 5, "verify"));
+}
+
+const WALLET_LESSON = "10-seed-words";
+const RECOVERY_STEP = 3;
+export const walletRecoveryTask = `${WALLET_LESSON}/${RECOVERY_STEP}/restore`;
+
+export function chooseWalletRecoveryUser(partner: ProfileId) {
+  const learner = useSystem.getState().profile;
+  const p = useLessons.getState();
+  const wallet = learner && useWallet.getState().wallets[learner];
+  if (!wallet || !onStep(p, WALLET_LESSON, RECOVERY_STEP) || p.doneTasks[walletRecoveryTask]) return;
+  if (partner && (partner === learner || !listProfiles().some((u) => u.id === partner))) return;
+  updateProgress(learner, () => ({
+    walletRecovery: partner ? { partner, sourceCreated: wallet.created, startedAt: Date.now() } : undefined,
+  }));
+}
+
+/** The learner checks just their designated recovery user. No words enter lesson state or events. */
+export function checkWalletRecovery(): boolean {
+  const learner = useSystem.getState().profile;
+  const p = useLessons.getState();
+  const recovery = p.walletRecovery;
+  if (!learner || !recovery || learner === recovery.partner || !onStep(p, WALLET_LESSON, RECOVERY_STEP)) return false;
+  const { wallets } = useWallet.getState();
+  const source = wallets[learner];
+  const restored = wallets[recovery.partner];
+  if (!source || source.created !== recovery.sourceCreated || !restored?.restored ||
+      restored.created <= recovery.startedAt || source.mnemonic !== restored.mnemonic) return false;
+  updateProgress(learner, (current) => credit(current, WALLET_LESSON, RECOVERY_STEP, "restore"));
+  return true;
+}
 
 /** Watches the event bus and ticks off tasks of the current step. Mount once. */
 export function useLessonTaskWatcher() {
   useEffect(
     () =>
       bus.on((event) => {
+        const { profile } = useSystem.getState();
+        if (!profile) return;
+        // Background downloads may write a previous user's files after the session switches.
+        if ((event.type === "fs:written" || event.type === "fs:removed") &&
+          (event.profile !== profile || (event.path.startsWith("/home/") && !event.path.startsWith(`/home/${profile}/`)))) return;
         const { lessonIdx, stepIdx, doneTasks, markTask } = useLessons.getState();
         const lesson = lessons[lessonIdx];
         const step = lesson?.steps[stepIdx];
         for (const task of step?.tasks ?? []) {
           const key = `${lesson.id}/${stepIdx}/${task.id}`;
-          if (!doneTasks[key] && task.done(event)) markTask(key);
+          if (!doneTasks[key] && task.done?.(event)) markTask(key);
         }
       }),
     [],

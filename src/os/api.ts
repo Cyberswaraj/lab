@@ -34,17 +34,22 @@ export const useSession = create<{ target: ProfileId | null; mode: "login" | "cr
   mode: "login",
 }));
 
-/** Log in as `id`. Returns false if the password is wrong. Closes all windows; emits user:login + profile:switched. */
+/** Log in with valid credentials and no open windows; emits user:login + profile:switched. */
 export function login(id: ProfileId, password = ""): boolean {
+  if (useWindows.getState().windows.length) return false;
   if (!useUsers.getState().users.some((u) => u.id === id)) return false;
   if (!checkPassword(id, password)) return false;
-  useWindows.setState({ windows: [] });
   useSystem.getState().setProfile(id);
   useSession.setState({ target: null, mode: "login" });
   bus.emit({ type: "user:login", profile: id });
   bus.emit({ type: "profile:switched", profile: id });
   return true;
 }
+
+const closeSessionWindows = () => {
+  const wm = useWindows.getState();
+  return wm.close(wm.windows.map((w) => w.id));
+};
 let windowSeq = 0;
 
 export const os: OsApi = {
@@ -53,17 +58,16 @@ export const os: OsApi = {
   profile: () => profileById(useSystem.getState().profile),
   profiles: () => listProfiles(),
 
-  switchProfile(id: ProfileId) {
+  async switchProfile(id: ProfileId) {
     if (useSystem.getState().profile === id) return;
     if (!useUsers.getState().users.some((u) => u.id === id)) {
       os.notify(`No user called ${id}`, { kind: "error" });
       return;
     }
-    // Windows belong to the session of one user: they close on switch (inside login / logout).
+    // Windows belong to the current user; only leave that session if closing succeeds.
     if (hasPassword(id)) {
-      os.logout();
-      useSession.setState({ target: id, mode: "login" });
-    } else login(id);
+      if (await os.logout()) useSession.setState({ target: id, mode: "login" });
+    } else if (await closeSessionWindows()) login(id);
   },
 
   createUser({ name, username, password, colour }): Profile {
@@ -84,10 +88,13 @@ export const os: OsApi = {
     return profile;
   },
 
-  logout() {
-    useWindows.setState({ windows: [] });
+  async logout() {
+    if (!(await closeSessionWindows())) return false;
+    // A background action may have opened a new window while the dialog was up.
+    if (useWindows.getState().windows.length) return false;
     useSystem.getState().setProfile("");
     useSession.setState({ target: null, mode: "login" });
+    return true;
   },
 
   openApp(appId: string, args: AppArgs = {}) {

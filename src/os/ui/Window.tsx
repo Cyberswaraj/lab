@@ -33,7 +33,11 @@ export function Window({ w, active }: { w: WindowState; active: boolean }) {
     },
     [w.id, wm],
   );
-  const close = useCallback(() => wm().close(w.id), [w.id, wm]);
+  const setUnsavedDocument = useCallback(
+    (unsavedDocument?: string) => wm().update(w.id, { unsavedDocument }),
+    [w.id, wm],
+  );
+  const close = useCallback(() => void wm().close([w.id]), [w.id, wm]);
 
   useEffect(() => {
     const move = (e: PointerEvent) => {
@@ -44,21 +48,23 @@ export function Window({ w, active }: { w: WindowState; active: boolean }) {
       const { orig: o, bounds: b } = d;
       if (d.mode === "move") {
         wm().update(w.id, {
-          x: Math.round(Math.min(b.width - 96, Math.max(96 - o.width, o.x + dx))),
-          y: Math.round(Math.min(b.height - 40, Math.max(0, o.y + dy))),
+          x: Math.round(Math.max(0, Math.min(b.width - o.width, o.x + dx))),
+          y: Math.round(Math.max(0, Math.min(b.height - o.height, o.y + dy))),
         });
         return;
       }
       let { x, y, width, height } = o;
-      if (d.mode.includes("e")) width = Math.max(MIN_W, Math.min(b.width - x, o.width + dx));
-      if (d.mode.includes("s")) height = Math.max(MIN_H, Math.min(b.height - y, o.height + dy));
+      const minW = Math.min(MIN_W, b.width);
+      const minH = Math.min(MIN_H, b.height);
+      if (d.mode.includes("e")) width = Math.max(minW, Math.min(b.width - x, o.width + dx));
+      if (d.mode.includes("s")) height = Math.max(minH, Math.min(b.height - y, o.height + dy));
       if (d.mode.includes("w")) {
-        const nx = Math.max(0, Math.min(o.x + o.width - MIN_W, o.x + dx));
+        const nx = Math.max(0, Math.min(o.x + o.width - minW, o.x + dx));
         width = o.width + (o.x - nx);
         x = nx;
       }
       if (d.mode.includes("n")) {
-        const ny = Math.max(0, Math.min(o.y + o.height - MIN_H, o.y + dy));
+        const ny = Math.max(0, Math.min(o.y + o.height - minH, o.y + dy));
         height = o.height + (o.y - ny);
         y = ny;
       }
@@ -76,6 +82,7 @@ export function Window({ w, active }: { w: WindowState; active: boolean }) {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
+      up();
     };
   }, [w.id, wm]);
 
@@ -83,13 +90,17 @@ export function Window({ w, active }: { w: WindowState; active: boolean }) {
 
   const begin = (e: RPointerEvent, mode: Drag["mode"]) => {
     if (e.button !== 0) return;
-    const desk = ref.current?.parentElement?.getBoundingClientRect();
-    let orig = { x: w.x, y: w.y, width: w.width, height: w.height };
+    const el = ref.current;
+    const desk = el?.parentElement?.getBoundingClientRect();
+    if (!el || !desk) return;
+    let orig = { x: el.offsetLeft, y: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight };
     if (w.maximized) {
       if (mode !== "move") return;
       // Dragging a maximised window restores it under the pointer.
-      const relX = desk ? (e.clientX - desk.left) / desk.width : 0.5;
-      orig = { ...orig, x: Math.round(e.clientX - (desk?.left ?? 0) - w.width * relX), y: 0 };
+      const width = Math.min(w.width, desk.width);
+      const height = Math.min(w.height, desk.height);
+      const relX = (e.clientX - desk.left) / desk.width;
+      orig = { x: Math.round((desk.width - width) * relX), y: 0, width, height };
       wm().update(w.id, { maximized: false, x: orig.x, y: 0 });
     }
     e.preventDefault();
@@ -99,11 +110,18 @@ export function Window({ w, active }: { w: WindowState; active: boolean }) {
       startX: e.clientX,
       startY: e.clientY,
       orig,
-      bounds: { width: desk?.width ?? window.innerWidth, height: desk?.height ?? window.innerHeight },
+      bounds: { width: desk.width, height: desk.height },
     };
   };
 
-  const style = w.maximized ? { zIndex: w.z } : { left: w.x, top: w.y, width: w.width, height: w.height, zIndex: w.z };
+  // Fit the live desktop without discarding the saved geometry when the sidebar or viewport shrinks.
+  const style = w.maximized ? { zIndex: w.z } : {
+    left: `clamp(0px, ${w.x}px, calc(100% - ${w.width}px))`,
+    top: `clamp(0px, ${w.y}px, calc(100% - ${w.height}px))`,
+    width: `min(${w.width}px, 100%)`,
+    height: `min(${w.height}px, 100%)`,
+    zIndex: w.z,
+  };
   const Comp = app.component;
   const cls = ["window", active && "is-active", w.maximized && "is-maximized", w.minimized && "is-minimized"].filter(Boolean).join(" ");
 
@@ -126,13 +144,13 @@ export function Window({ w, active }: { w: WindowState; active: boolean }) {
           <button aria-label={w.maximized ? "Restore" : "Maximise"} title={w.maximized ? "Restore" : "Maximise"} onClick={() => wm().update(w.id, { maximized: !w.maximized })}>
             {w.maximized ? <Icon.restore /> : <Icon.maximize />}
           </button>
-          <button className="window-close" aria-label="Close" title="Close" onClick={() => wm().close(w.id)}>
+          <button className="window-close" aria-label="Close" title="Close" onClick={close}>
             <Icon.close />
           </button>
         </div>
       </header>
       <div className="window-body">
-        <Comp windowId={w.id} args={w.args} setTitle={setTitle} close={close} />
+        <Comp windowId={w.id} args={w.args} setTitle={setTitle} setUnsavedDocument={setUnsavedDocument} close={close} />
       </div>
       {!w.maximized && EDGES.map((edge) => <div key={edge} className={`window-edge window-edge-${edge}`} onPointerDown={(e) => begin(e, edge)} />)}
     </section>

@@ -1,8 +1,11 @@
 import { create } from "zustand";
-import type { NostrEvent } from "../crypto/wallet";
-import type { NostrFilter } from "../os/types";
-import { readRelays, signAsMe, writeRelays } from "./identity";
-import { fetchEvents, publish, type PublishResult } from "./pool";
+import { signNostrEvent, verifyNostrEvent, type NostrEvent } from "../crypto/wallet";
+import { os } from "../os/api";
+import { idbStorage } from "../os/persist";
+import type { NostrFilter, ProfileId } from "../os/types";
+import { myKeys, myRelays, readRelays, signAsMe, writeRelays } from "./identity";
+import { recordConfirmedFollow, recordFollowRead } from "./lesson-evidence";
+import { compareNewest, fetchEvents, fetchSnapshot, publish, type PublishResult } from "./pool";
 
 /* Shared Nostr data helpers: kinds, profiles (kind 0), follow lists (kind 3), notes, reactions, reposts. */
 
@@ -29,14 +32,16 @@ export interface ProfileMeta {
   lud16?: string;
 }
 
-export function parseMeta(ev: NostrEvent): ProfileMeta {
+function parseMetaObject(ev: NostrEvent): Record<string, unknown> | undefined {
   try {
     const m = JSON.parse(ev.content);
-    return m && typeof m === "object" ? (m as ProfileMeta) : {};
+    return m && typeof m === "object" && !Array.isArray(m) ? m : undefined;
   } catch {
-    return {};
+    return undefined;
   }
 }
+
+export const parseMeta = (ev: NostrEvent): ProfileMeta => parseMetaObject(ev) ?? {};
 
 export const displayName = (meta: ProfileMeta | undefined, fallback: string) =>
   meta?.display_name?.trim() || meta?.name?.trim() || fallback;
@@ -82,15 +87,37 @@ export interface Published {
 async function signAndPublish(client: string, kind: number, content: string, tags: string[][] = []): Promise<Published> {
   const event = signAsMe(kind, content, tags);
   const results = await publish({ client, event, relays: writeRelays() });
-  if (kind === 0) ingestProfile(event);
   return { event, results };
 }
 
-/** Kind 0: replaces the whole profile, so pass every field you want to keep. */
-export const publishProfile = (client: string, meta: ProfileMeta) => {
-  const clean = Object.fromEntries(Object.entries(meta).filter(([, v]) => typeof v === "string" && v.trim() !== ""));
-  return signAndPublish(client, 0, JSON.stringify(clean));
-};
+/** Patch only edited fields; on the wire kind 0 still replaces the whole profile. */
+export function patchProfile(client: string, me: string, changes: Record<string, string>): Promise<Published> {
+  return updateReplaceable(client, me, 0, "profile", (latest) => {
+    const current = latest ? parseMetaObject(latest) : {};
+    if (!current) throw new Error("Your latest profile has invalid metadata. Nothing was published.");
+    const meta = new Map(Object.entries(current));
+    for (const [field, value] of Object.entries(changes)) {
+      if (value.trim() === "") meta.delete(field);
+      else meta.set(field, value);
+    }
+    return { content: JSON.stringify(Object.fromEntries(meta)), tags: latest?.tags ?? [] };
+  }, (_, event) => ingestProfile(event));
+}
+
+/** Report an acknowledged app action separately from the relay's kind-only publish telemetry. */
+async function publishNoteAction(
+  client: string, kind: 1 | 7, content: string, tags: string[][],
+  action: "post" | "reply" | "like", target?: NostrEvent,
+): Promise<Published> {
+  const profile = os.profile().id;
+  const published = await signAndPublish(client, kind, content, tags);
+  const { event, results } = published;
+  if (results.some((r) => r.ok) && os.profile().id === profile && myKeys(profile)?.pubkeyHex === event.pubkey &&
+    (action === "post" || (target?.kind === 1 && verifyNostrEvent(target)))) {
+    os.emit({ type: "nostr:note-action", client, action, pubkey: event.pubkey, targetPubkey: target?.pubkey });
+  }
+  return published;
+}
 
 /** Kind 1 note; `replyTo` adds NIP-10 marked e tags and p tags. Hashtags become `t` tags. */
 export function publishNote(client: string, content: string, replyTo?: NostrEvent): Promise<Published> {
@@ -103,12 +130,14 @@ export function publishNote(client: string, content: string, replyTo?: NostrEven
     ps.forEach((p) => tags.push(["p", p]));
   }
   for (const m of content.matchAll(/(?:^|\s)#([\p{L}\p{N}_]+)/gu)) tags.push(["t", m[1].toLowerCase()]);
-  return signAndPublish(client, 1, content, tags);
+  return publishNoteAction(client, 1, content, tags, replyTo ? "reply" : "post", replyTo);
 }
 
 /** Kind 7 reaction ("+" = like). */
-export const publishReaction = (client: string, target: NostrEvent, content = "+") =>
-  signAndPublish(client, 7, content, [["e", target.id], ["p", target.pubkey], ["k", String(target.kind)]]);
+export const publishReaction = (client: string, target: NostrEvent, content = "+") => {
+  const tags = [["e", target.id], ["p", target.pubkey], ["k", String(target.kind)]];
+  return content === "+" ? publishNoteAction(client, 7, content, tags, "like", target) : signAndPublish(client, 7, content, tags);
+};
 
 /** Kind 6 repost (the reposted event as JSON content). */
 export const publishRepost = (client: string, target: NostrEvent) =>
@@ -119,21 +148,108 @@ export const publishRepost = (client: string, target: NostrEvent) =>
 /** The newest follow list of `pubkey` on the given relays, or undefined. */
 export async function fetchFollowList(pubkey: string, client: string, relays = readRelays()): Promise<NostrEvent | undefined> {
   const events = await fetchEvents({ client, relays, filters: [{ kinds: [3], authors: [pubkey], limit: 1 }] });
-  return events[0];
+  return events.find((ev) => ev.kind === 3 && ev.pubkey === pubkey);
 }
 
 export const followsOf = (list: NostrEvent | undefined) =>
   (list?.tags ?? []).filter((t) => t[0] === "p" && /^[0-9a-f]{64}$/.test(t[1] ?? "")).map((t) => t[1]);
 
-/**
- * Follow or unfollow. Kind 3 replaces the whole list, so this always starts from the newest list on the relays
- * (keeping tags and content other clients put there) instead of a possibly stale local copy.
- */
-export async function setFollow(client: string, me: string, target: string, follow: boolean): Promise<Published> {
-  const latest = await fetchFollowList(me, client);
-  const tags = (latest?.tags ?? []).filter((t) => !(t[0] === "p" && t[1] === target));
-  if (follow) tags.push(["p", target]);
-  return signAndPublish(client, 3, latest?.content ?? "", tags);
+/** Call from a follow-list view, with a list received from that client's relay subscription. */
+export function reportFollowRead(client: string, list: NostrEvent | undefined) {
+  if (!list || list.kind !== 3 || list.pubkey !== myKeys()?.pubkeyHex) return;
+  recordFollowRead(os.profile().id, client, list);
+  os.emit({ type: "nostr:follow-list-read", client, owner: list.pubkey, eventId: list.id, targets: followsOf(list) });
+}
+
+type WriteMark = Pick<NostrEvent, "id" | "created_at"> & { acknowledged: boolean };
+const replacementJournal = idbStorage<WriteMark>();
+const replacements = new Map<string, Promise<Published>>();
+
+/** Serialize read/modify/write per owner, including across tabs where Web Locks are available. */
+async function updateReplaceable(
+  client: string, me: string, kind: 0 | 3, label: string,
+  build: (latest: NostrEvent | undefined) => Pick<NostrEvent, "content" | "tags">,
+  onAccepted: (user: ProfileId, event: NostrEvent) => void,
+): Promise<Published> {
+  const user = os.profile().id;
+  const lock = `lab:nostr:replace:${me}`;
+  const key = `${lock}:${kind}`;
+  const run = async () => {
+    const keys = myKeys(user);
+    const relays = myRelays(user);
+    const settings = JSON.stringify(relays);
+    const unchanged = () => os.profile().id === user && myKeys(user)?.pubkeyHex === me && JSON.stringify(myRelays(user)) === settings;
+    if (!keys || !unchanged()) throw new Error("Identity or relay settings changed. Try again.");
+
+    const readers = relays.filter((r) => r.read).map((r) => r.url);
+    const writers = relays.filter((r) => r.write);
+    if (!writers.length) throw new Error(`You have no write relays. Enable Write before updating your ${label}.`);
+    if (writers.some((r) => !r.read)) throw new Error(`Enable Read on every write relay before updating your ${label}.`);
+
+    const previous = await replacementJournal.getItem(key);
+    const snapshot = await fetchSnapshot({ client, relays: readers, filters: [{ kinds: [kind], authors: [me], limit: 1 }] });
+    if (!snapshot.complete || snapshot.events.some((ev) => ev.kind !== kind || ev.pubkey !== me)) {
+      throw new Error(`Couldn't safely read your current ${label} from all read relays. Nothing was published.`);
+    }
+    if (!unchanged()) throw new Error("Identity or relay settings changed. Nothing was published; try again.");
+
+    const latest = snapshot.events[0];
+    const mark = previous?.state;
+    // A complete REQ can still be stale. An unresolved send must itself be the winning event
+    // before we build on it: a different (even newer) event might not include the change.
+    if (mark && (!latest || (latest.id !== mark.id &&
+      (!mark.acknowledged || compareNewest(latest, mark) >= 0)))) {
+      throw new Error(`Your previous ${label} update is not yet visible on your read relays. Nothing was published; try again once it is readable.`);
+    }
+
+    const { content, tags } = build(latest);
+    const timestamp = Math.max(Math.floor(Date.now() / 1000), latest ? latest.created_at + 1 : 0);
+    const event = signNostrEvent(keys.secretHex, content, timestamp, kind, tags);
+    const pending = { id: event.id, created_at: event.created_at, acknowledged: false };
+    const restore = () => previous ? replacementJournal.setItem(key, previous) : replacementJournal.removeItem(key);
+    // Journal before EVENT, so even a reload during the send cannot make the next edit unsafe.
+    await replacementJournal.setItem(key, { state: pending });
+    if (!unchanged()) {
+      await restore();
+      throw new Error("Identity or relay settings changed. Nothing was published; try again.");
+    }
+    const results = await publish({ client, event, relays: writers.map((r) => r.url) });
+    const accepted = results.some((r) => r.ok);
+    if (!results.some((r) => r.delivery === "unknown")) {
+      if (accepted) await replacementJournal.setItem(key, { state: { ...pending, acknowledged: true } });
+      else await restore();
+    }
+    if (accepted) onAccepted(user, event);
+    return { event, results };
+  };
+
+  const previous = replacements.get(me);
+  const update = (async () => {
+    if (previous) await previous.catch(() => {});
+    const locks = globalThis.navigator?.locks;
+    return locks ? locks.request(lock, run) : run();
+  })();
+  replacements.set(me, update);
+  try {
+    return await update;
+  } finally {
+    if (replacements.get(me) === update) replacements.delete(me);
+  }
+}
+
+/** Kind 3 is a whole-list replacement, not an incremental update at the relay. */
+export function setFollow(client: string, me: string, target: string, follow: boolean): Promise<Published> {
+  return updateReplaceable(client, me, 3, "follow list", (latest) => {
+    const tags = [...(latest?.tags ?? [])];
+    const isTarget = (t: string[]) => t[0] === "p" && t[1] === target;
+    if (follow && !tags.some(isTarget)) tags.push(["p", target]);
+    return { content: latest?.content ?? "", tags: follow ? tags : tags.filter((t) => !isTarget(t)) };
+  }, (user, event) => {
+    recordConfirmedFollow(user, follow ? { owner: me, client, eventId: event.id } : undefined);
+    if (os.profile().id === user && myKeys(user)?.pubkeyHex === me) {
+      os.emit({ type: "nostr:followed", client, pubkey: target, follow });
+    }
+  });
 }
 
 /* ---------------- misc ---------------- */

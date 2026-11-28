@@ -1,23 +1,27 @@
-import { mirrorFiles, PIGEON_KEY_FINGERPRINT, pigeonFiles } from "../../content/pigeon";
+import { mirrorFiles, PIGEON_KEY_FINGERPRINT, pigeonFiles, type ServedFile } from "../../content/pigeon";
 import { formatFingerprint, pgp } from "../../crypto/pgp";
 import { useProfile } from "../../os/api";
 import { Callout, CommandBlock, Hash, OpenApp, Verdict } from "../../os/ui/kit";
-import type { Lesson, OsEvent } from "../../os/types";
+import type { Lesson, OsEvent, Path } from "../../os/types";
 
 const APK = pigeonFiles.apk.name;
 const KEYFILE = pigeonFiles.key.name; // pigeon-release-key.asc
 const NOTE = "promise.txt";
 
-const isPigeon = (signer?: string) => !!signer && /pigeon/i.test(signer);
-/** A `gpg --verify` run, from the gpg event or the terminal line (whichever the gpg command emits). */
-const verified = (want: { ok: boolean; pigeon?: boolean; file?: string }) => (e: OsEvent) => {
-  if (e.type === "gpg:verified")
-    return e.ok === want.ok && !!e.signer && (want.pigeon === undefined || isPigeon(e.signer) === want.pigeon);
-  if (e.type === "terminal:command" && e.cmd === "gpg" && e.args.includes("--verify")) {
-    if (want.file && !e.args.some((a) => a.endsWith(want.file!))) return false;
-    return want.ok ? e.exitCode === 0 && /Good signature/i.test(e.output) : /BAD signature/i.test(e.output);
-  }
-  return false;
+const verifiedLocal = (ok: boolean) => (e: OsEvent) =>
+  e.type === "gpg:verified" && e.ok === ok && !!e.signerFingerprint && e.signerFingerprint !== PIGEON_KEY_FINGERPRINT;
+
+function matchesArtifact(path: Path | undefined, data: Uint8Array, file: ServedFile) {
+  if (path?.split("/").at(-1) !== file.name) return false;
+  const fixture = file.data();
+  const expected = typeof fixture === "string" ? new TextEncoder().encode(fixture) : fixture;
+  return data.length === expected.length && data.every((byte, index) => byte === expected[index]);
+}
+
+const verifiedRelease = (ok: boolean, files: { sums: ServedFile; sig: ServedFile }) => (e: OsEvent) => {
+  // Use the inputs GPG actually checked, not terminal output or a later read of the files.
+  return e.type === "gpg:verified" && e.ok === ok && e.signerFingerprint === PIGEON_KEY_FINGERPRINT && !!e.detached &&
+    matchesArtifact(e.path, e.detached.data, files.sums) && matchesArtifact(e.detached.signaturePath, e.detached.signature, files.sig);
 };
 
 function MyKey() {
@@ -84,7 +88,7 @@ const lesson: Lesson = {
       ),
       tasks: [
         { id: "sign", text: <>Sign <code>{NOTE}</code></>, done: (e) => e.type === "gpg:signed" },
-        { id: "verify", text: "Verify it: Good signature", done: verified({ ok: true, pigeon: false }) },
+        { id: "verify", text: "Verify it: Good signature", done: verifiedLocal(true) },
       ],
     },
     {
@@ -101,7 +105,7 @@ const lesson: Lesson = {
           </p>
         </>
       ),
-      tasks: [{ id: "bad", text: "See verification fail after editing the file", done: verified({ ok: false, pigeon: false }) }],
+      tasks: [{ id: "bad", text: "See verification fail after editing the file", done: verifiedLocal(false) }],
       quiz: {
         question: "Someone changes a signed file and keeps the old signature. What happens?",
         options: ["gpg says Good signature", "gpg says BAD signature", "The file changes back by itself"],
@@ -163,7 +167,7 @@ const lesson: Lesson = {
         </>
       ),
       tasks: [
-        { id: "good", text: <>Verify <code>SHA256SUMS.asc</code>: Good signature from Pigeon</>, done: verified({ ok: true, pigeon: true, file: "SHA256SUMS" }) },
+        { id: "good", text: <>Verify <code>SHA256SUMS.asc</code>: Good signature from Pigeon</>, done: verifiedRelease(true, pigeonFiles) },
         {
           id: "sums",
           text: <>Check the app with <code>sha256sum -c</code></>,
@@ -193,7 +197,7 @@ const lesson: Lesson = {
           </Callout>
         </>
       ),
-      tasks: [{ id: "mirror-bad", text: "See the mirror's checksums fail verification", done: verified({ ok: false, pigeon: true, file: mirrorFiles.sums.name }) }],
+      tasks: [{ id: "mirror-bad", text: "See the mirror's checksums fail verification", done: verifiedRelease(false, mirrorFiles) }],
       quiz: {
         question: "Why can't the mirror make a good signature for its changed checksums?",
         options: [

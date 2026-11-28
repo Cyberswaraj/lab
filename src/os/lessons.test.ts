@@ -1,0 +1,64 @@
+import { get, set } from "idb-keyval";
+import { beforeEach, expect, it, vi } from "vitest";
+import { login, os } from "./api";
+import { useLessons } from "./lessons";
+import { useUsers } from "./profiles";
+import { lessons } from "./registry";
+import { useSystem } from "./store";
+
+vi.mock("idb-keyval", () => {
+  const data = new Map<string, unknown>();
+  return {
+    get: async (key: string) => structuredClone(data.get(key)),
+    set: async (key: string, value: unknown) => { data.set(key, structuredClone(value)); },
+  };
+});
+
+const lesson = lessons.findIndex((l) => l.id === "nostr-01-identity");
+const identity = "nostr-01-identity/1/identity";
+const quiz = "nostr-01-identity/0";
+
+beforeEach(async () => {
+  await Promise.all([useLessons.persist.rehydrate(), useSystem.persist.rehydrate(), useUsers.persist.rehydrate()]);
+});
+
+it("isolates tasks and quiz answers on switch, logout, and hydration", async () => {
+  os.createUser({ name: "Alpha", username: "alpha" });
+  os.createUser({ name: "Beta", username: "beta" });
+  expect(login("alpha")).toBe(true);
+  useLessons.getState().go(lesson, 1);
+  useLessons.getState().markTask(identity);
+  useLessons.getState().answer(quiz, 0);
+
+  await os.switchProfile("beta");
+  expect(useLessons.getState()).toMatchObject({ lessonIdx: 0, stepIdx: 0, doneTasks: {}, quizAnswers: {} });
+  expect(useLessons.getState().doneTasks[identity]).toBeUndefined();
+  expect(useLessons.getState().quizAnswers[quiz]).toBeUndefined();
+  useLessons.getState().answer(quiz, 1);
+
+  await os.logout();
+  expect(useLessons.getState().doneTasks).toEqual({});
+  useLessons.getState().markTask(identity);
+  const persisted = await get("lab:lessons");
+  expect(persisted).toMatchObject({ state: { byProfile: {
+    alpha: { doneTasks: { [identity]: true }, quizAnswers: { [quiz]: 0 } },
+    beta: { doneTasks: {}, quizAnswers: { [quiz]: 1 } },
+  } } });
+  await useLessons.persist.rehydrate();
+  expect(login("alpha")).toBe(true);
+  expect(useLessons.getState()).toMatchObject({ lessonIdx: lesson, stepIdx: 1, doneTasks: { [identity]: true }, quizAnswers: { [quiz]: 0 } });
+});
+
+it("migrates v1 without assigning shared progress to anyone", async () => {
+  await os.logout();
+  await set("lab:lessons", { version: 1, state: {
+    lessonIdx: lesson, stepIdx: 1, doneTasks: { [identity]: true }, quizAnswers: { [quiz]: 0 }, open: false,
+  } });
+  await useLessons.persist.rehydrate();
+  expect(useLessons.getState().open).toBe(false);
+  for (const profile of ["alpha", "beta"]) {
+    useSystem.getState().setProfile(profile);
+    expect(useLessons.getState()).toMatchObject({ lessonIdx: 0, stepIdx: 0, doneTasks: {}, quizAnswers: {} });
+  }
+  expect(await get("lab:lessons")).toEqual({ version: 2, state: { byProfile: {}, open: false } });
+});
