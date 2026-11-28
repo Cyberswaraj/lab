@@ -1,3 +1,4 @@
+import { courseIndex } from "./courses";
 import type { AppManifest, CommandManifest, FileTypeHandler, Lesson, SiteManifest } from "./types";
 
 /*
@@ -34,8 +35,9 @@ export const fileTypes: FileTypeHandler[] = flat<FileTypeHandler>({
   ...import.meta.glob("../apps/*/filetypes.tsx", { eager: true }),
 }).sort((a, b) => b.priority - a.priority);
 
+/** All lessons: by course (os/courses.ts), then by order within the course. */
 export const lessons: Lesson[] = flat<Lesson>(import.meta.glob("../lessons/*/index.tsx", { eager: true })).sort(
-  (a, b) => a.order - b.order,
+  (a, b) => courseIndex(a) - courseIndex(b) || a.order - b.order,
 );
 
 export const appById = (id: string) => apps.find((a) => a.id === id);

@@ -7,7 +7,8 @@ Works" (Sunday 29 Nov 2026, 12:00-15:30 IST, luma.com/42jg53zj).
 
 Everything is a mock except the cryptography: hashes, PGP keys, encryption, signatures and seed phrases are real
 (computed in the browser), so what people see matches what `sha256sum` and `gpg` would give on their own machine.
-No server, no network calls: a static site.
+No server: a static site. The only network traffic is the Nostr course's clients talking to real relays (see
+"Nostr 101" below); everything in Cryptography 101 stays offline.
 
 ## The OS
 
@@ -45,7 +46,12 @@ No server, no network calls: a static site.
 | `fastmirror.lab` | Third-party mirror of Pigeon whose files were tampered with (hash and signature checks fail). |
 | `keys.lab` | Key server: look up and download public keys of the lab profiles and the Pigeon developer. |
 
-## Lessons (the workshop flow)
+## Courses
+
+The lessons sidebar groups lessons into courses (`src/os/courses.ts`): **Cryptography 101** (lessons 1-11 below)
+and **Nostr 101**. The same OS, apps and users serve both.
+
+## Lessons: Cryptography 101
 
 1. **Welcome**: how the lab works, profiles, the sidebar.
 2. **Hashing, a toy**: a tiny hash step by step. Same input, same output. Change one letter, different output.
@@ -70,7 +76,35 @@ No server, no network calls: a static site.
 11. **Towards Nostr**: your key pair is your identity; npub/nsec are just encodings of the same kind of keys. The
     rest of the workshop uses real Nostr clients.
 
+## Nostr 101
+
+Real Nostr inside the OS: several clients that connect to **real relays**. For workshops the presenter runs a few
+temporary relays (`*.relay.cyberswaraj.org`, the defaults in `src/nostr/config.ts`); anyone can point the clients
+at their own relays instead. The point: one identity (key pair) and one set of data, shown differently by
+different apps (native app, web app, command line), with the protocol visible underneath.
+
+Every lab user has one Nostr identity and one relay list, shared by all clients (`src/nostr/identity.ts`):
+created fresh, imported from an nsec, or derived from the wallet's 12 words (NIP-06, links back to lesson 10).
+
+| Client | Kind | What it shows |
+|---|---|---|
+| Chirp | native app | Twitter-like: home feed of people you follow, global feed of your relays, profiles, post, reply, like, repost, follow. Advanced mode: the filters it sends, each note's raw JSON with id/signature check, live relay messages. |
+| flock.lab | web app (in the lab browser) | The same people and notes laid out differently (profile pages and threads, its own look). Advanced mode like Chirp. |
+| Relay Inspector | developer app | Pick relays, build a filter (kinds, authors, tags, since/until, limit) or write it as JSON, watch REQ/EVENT/EOSE/CLOSE/OK frames, check any event's id and signature, sign and send a raw event. |
+| `nostr` | terminal command | nak-style: `nostr whoami`, `nostr req -k 1 -a <npub> -l 5`, `nostr post "hi"`, `nostr profile <npub>`, `nostr relays`, prints JSON. |
+
+Lessons (course `nostr-101`):
+
+1. **Your Nostr identity**: create or import a key pair (or derive it from your seed words); npub vs nsec.
+2. **Relays**: what a relay is; your relay list; connect to the workshop relays (or your own).
+3. **Profile and first note in Chirp**: set a name and bio (kind 0), post a note (kind 1); it is on the relays.
+4. **Same data, another client**: open flock.lab in the browser; your profile and notes are already there.
+5. **Under the hood**: advanced mode; the event JSON; recompute the id (SHA-256), verify the signature.
+6. **Filters**: what clients ask relays for; build filters in the Relay Inspector; REQ, EVENT, EOSE.
+7. **From the command line**: the same data with `nostr req`, posting with `nostr post`.
+8. **Follows and many relays**: follow people (kind 3) in one client and see it in the others; people on other
+   relays; why the follow list lives with you, not with an app.
+
 ## Out of scope for the first version
 
-Real network access, real Nostr inside the lab (done live with real clients), mobile layout (laptops only;
-small screens get a notice), translations.
+Mobile layout (laptops only; small screens get a notice), translations, encrypted DMs, zaps.

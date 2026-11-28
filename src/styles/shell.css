@@ -112,6 +112,7 @@ body.is-dragging iframe { pointer-events: none; }
 .lessons-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--line); }
 .lessons-picker { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.55rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); text-align: left; }
 .lessons-picker:hover { border-color: var(--line-strong); }
+.lessons-picker-coursetag { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint); white-space: nowrap; }
 .lessons-picker-num { font-family: var(--mono); font-size: 0.72rem; color: var(--highlight); }
 .lessons-picker-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 0.9rem; }
 .lessons-steps { display: flex; gap: 3px; padding: 0.6rem 1.25rem 0; }

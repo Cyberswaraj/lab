@@ -89,9 +89,31 @@ export type OsEvent =
   | { type: "wallet:restored"; fingerprint: string }
   | { type: "wallet:signed"; address: string }
   | { type: "lesson:step"; lesson: string; step: number }
+  /* Nostr (course nostr-101). `client` is who did it: "chirp", "flock.lab", "inspector" or "cli". */
+  | { type: "nostr:identity"; npub: string; source: "generated" | "imported" | "seed" }
+  | { type: "nostr:relays"; relays: string[] } // the user's relay list changed
+  | { type: "nostr:published"; client: string; kind: number; id: string; relays: string[]; accepted: number }
+  | { type: "nostr:subscribed"; client: string; filters: NostrFilter[]; relays: string[] }
+  /** A client showed something: a feed, a profile (`pubkey`), a note, or raw JSON. `mine` = the user's own pubkey. */
+  | { type: "nostr:viewed"; client: string; what: "feed" | "profile" | "note" | "json" | "follows"; pubkey?: string; mine: boolean }
+  | { type: "nostr:advanced"; client: string; on: boolean } // advanced (under-the-hood) mode toggled
+  | { type: "nostr:followed"; client: string; pubkey: string; follow: boolean }
+  | { type: "nostr:verified"; client: string; id: string; ok: boolean } // event id + signature checked in the UI
   | { type: "custom"; name: string; data?: unknown };
 
 export type OsEventType = OsEvent["type"];
+
+/** NIP-01 subscription filter. */
+export interface NostrFilter {
+  ids?: string[];
+  authors?: string[];
+  kinds?: number[];
+  since?: number;
+  until?: number;
+  limit?: number;
+  search?: string;
+  [tag: `#${string}`]: string[] | undefined;
+}
 
 /* ------------------------------------------------------------------ */
 /* Apps                                                                */
@@ -220,7 +242,9 @@ export interface LessonStep {
 
 export interface Lesson {
   id: string; // "04-torrents"
-  order: number; // 4
+  /** Course id from os/courses.ts; lessons without one belong to the first course. */
+  course?: string;
+  order: number; // 4, within the course
   title: string; // "Torrents"
   summary: string;
   steps: LessonStep[];

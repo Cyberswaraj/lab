@@ -1,7 +1,9 @@
 # Architecture
 
 Static single-page app: Vite + React 19 + TypeScript, zustand for state, IndexedDB (idb-keyval) for persistence.
-No server and no network requests at runtime; `pnpm build` gives a `dist/` for any static host (Cloudflare Pages).
+No server; `pnpm build` gives a `dist/` for any static host (Cloudflare Pages). The only network requests at
+runtime are WebSockets to Nostr relays, made through `src/nostr/pool.ts`, and the images Nostr profiles point to
+(pictures, banners, loaded with no-referrer like any real client). Links in notes open a real browser tab.
 Read `PLAN.md` for what the lab does; this file says how the code is laid out and the rules every part follows.
 
 ## Layout
@@ -25,6 +27,13 @@ src/
   crypto/                   real crypto helpers, no UI
     pgp.ts                  openpgp.js keyrings per profile, keyserver, encrypt/decrypt/sign/verify
     (toyhash.ts, sha256-trace.ts, torrent.ts, wallet.ts ... added by their workstreams)
+  nostr/                    shared Nostr layer (core-owned; clients use it, don't reimplement it)
+    config.ts               DEFAULT_RELAYS (workshop relays) and suggestions
+    identity.ts             per-user key pair + relay list (shared by all clients), signAsMe
+    pool.ts                 real relay connections: subscribe/fetchEvents/publish, frame log (useRelayLog)
+    events.ts               kinds, profile cache (kind 0), notes/replies/reactions/reposts, follow list (kind 3), matchFilter
+    nip19.ts                npub/nsec/note/nprofile/nevent
+    ui.tsx                  IdentitySetup, NeedsIdentity, RelayEditor, Json, EventJson (id/sig check), FrameLog, AdvancedToggle
   apps/<id>/index.tsx       default export AppManifest   (+ optional filetypes.tsx, commands.ts in the same dir)
   sites/<host>/index.tsx    default export SiteManifest  (host ends in .lab)
   commands/<name>.ts        default export CommandManifest | CommandManifest[]
@@ -64,6 +73,12 @@ scripts/                    node scripts that generate src/content fixtures (key
 10. **Laptop first**: designed for 1280×720 and up. Below 900px wide the shell shows a notice.
 11. **Teaching copy**: plain English, short sentences, no jargon without a one-line explanation. Lessons say what
     to do in the OS, and tasks tick themselves off from events.
+
+12. **Nostr clients** (course nostr-101) go through `src/nostr/*` only: identity and relays from `identity.ts`,
+    network from `pool.ts` with their client id (`"chirp"`, `"flock.lab"`, `"inspector"`, `"cli"`), and emit the
+    `nostr:*` events in `os/types.ts` so lessons can tick tasks. Every client has an advanced mode that shows the
+    filters it sends, raw event JSON (`EventJson`) and relay frames (`FrameLog`). `scripts/dev-relay.mjs` is a
+    local in-memory relay for development: `node scripts/dev-relay.mjs 7777`, then add `ws://localhost:7777`.
 
 ## Testing
 
