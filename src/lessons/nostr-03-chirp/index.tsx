@@ -77,8 +77,8 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "Your profile and your notes: what are they on Nostr?",
-        options: ["Rows in Chirp's database", "Signed events of different kinds (0 and 1) stored on relays", "Files on your laptop"],
-        answer: 1,
+        options: ["Signed events stored on relays", "Rows in Chirp's own database", "Files kept in your browser's storage"],
+        answer: 0,
         explain: "Everything on Nostr is a signed event. The kind number says what it is: 0 = profile, 1 = note, 7 = like.",
       },
     },

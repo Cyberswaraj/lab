@@ -65,8 +65,8 @@ const lesson: Lesson = {
       ),
       quiz: {
         question: "You give someone your address. Can they work out your 12 words from it?",
-        options: ["Yes, by reversing the hashes", "No: every step only goes one way", "Only with a fast computer"],
-        answer: 1,
+        options: ["Yes, by running the hashes backwards", "Yes, given a fast enough computer", "No: every step only goes one way"],
+        answer: 2,
         explain: "Hashing and multiplying on the curve are easy forwards and practically impossible backwards. Sharing an address is safe.",
       },
     },
@@ -118,8 +118,8 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "What are the 12 seed words?",
-        options: ["A password the wallet company can reset", "Your private keys, written in a form you can copy by hand", "Your public address"],
-        answer: 1,
+        options: ["Your private keys, in a form you can write down", "A password the wallet company can reset for you", "A backup of your address and payment history"],
+        answer: 0,
         explain: "There is no company and no reset. Whoever has the words has every key.",
       },
     },

@@ -74,8 +74,8 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "The terminal, Chirp and flock.lab all show your note. Why?",
-        options: ["They share a database", "They read the same signed events from the same relays", "The terminal copies notes into the apps"],
-        answer: 1,
+        options: ["They read the same events from the relays", "They share one database inside the lab", "The terminal copies notes into the apps"],
+        answer: 0,
         explain: "Three clients, one identity, one set of events on the relays. The client is only how you look at them.",
       },
     },

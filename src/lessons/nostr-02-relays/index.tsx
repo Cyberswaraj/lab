@@ -31,8 +31,8 @@ const lesson: Lesson = {
       ),
       quiz: {
         question: "A relay goes offline. What happens to your identity?",
-        options: ["It's gone", "Nothing: it's your key pair, and your notes are on your other relays too", "You must make a new account"],
-        answer: 1,
+        options: ["Your account is deleted with it", "You have to sign up again elsewhere", "Nothing: your identity is your key"],
+        answer: 2,
         explain: "Relays only store copies. Your identity is your key, and the same notes sit on every relay you write to.",
       },
     },
@@ -71,7 +71,7 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "You post from Chirp. Which relays get the note?",
-        options: ["Only Chirp's own server", "Every relay in your list marked write", "All relays in the world"],
+        options: ["Chirp's own server, which shares it on", "Your relays that are marked write", "Every relay in the world, eventually"],
         answer: 1,
         explain: "Apps send your notes to your write relays. Other people read them from there.",
       },

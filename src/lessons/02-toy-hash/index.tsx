@@ -149,12 +149,8 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "Why is it easy to find two words with the same toy hash?",
-        options: [
-          "The toy hash is random",
-          "It has only 1000 possible results, so a computer can just try words until two match",
-          "Because it uses multiplication",
-        ],
-        answer: 1,
+        options: ["It only has 1000 possible results", "It adds up letters, and adding can be undone", "Short words always end up with the same hash"],
+        answer: 0,
         explain:
           "With only 1000 outputs, trying a few thousand words is enough. SHA-256 has 2²⁵⁶ outputs, a 78-digit number.",
       },

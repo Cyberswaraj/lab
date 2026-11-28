@@ -77,11 +77,8 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "SHA-256 does hundreds of steps. Does that make its output random?",
-        options: [
-          "Yes, so the hash changes every time",
-          "No: every step is fixed, so the same input still gives the same hash",
-        ],
-        answer: 1,
+        options: ["Yes: the same input gives a new hash each time", "Only on another computer, never on the same one", "No: the same input always gives the same hash"],
+        answer: 2,
         explain:
           "More steps make the mixing much stronger, but there is still no luck in it. Same input, same output, everywhere.",
       },
@@ -116,7 +113,7 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "You change one letter of a long document. Roughly how much of its SHA-256 hash changes?",
-        options: ["One character", "About half of the bits", "Nothing"],
+        options: ["Only the last character or two", "About half of the bits", "Nothing, unless it's the first letter"],
         answer: 1,
         explain: "That is the avalanche effect: any change scrambles about half of the 256 bits.",
       },
@@ -137,12 +134,8 @@ const lesson: Lesson = {
       ),
       quiz: {
         question: "A download’s SHA-256 matches the hash on the developer’s website. What does that tell you?",
-        options: [
-          "The file is exactly the one the developer hashed",
-          "The file is virus-free, no matter what",
-          "Nothing, hashes can easily be faked",
-        ],
-        answer: 0,
+        options: ["It is safe to run, with no viruses inside", "It is exactly the file the developer hashed", "The developer's website wasn't hacked"],
+        answer: 1,
         explain:
           "Matching hashes mean identical files. Whether the developer’s file is safe, and whether the website is really theirs, are separate questions (signatures help with the second).",
       },

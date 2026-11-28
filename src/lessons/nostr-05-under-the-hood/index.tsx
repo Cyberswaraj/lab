@@ -107,7 +107,7 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "A relay changes one word in your note but keeps the old id and sig. What happens?",
-        options: ["Nobody notices", "The id no longer matches the SHA-256 of the content, so apps reject it", "The relay's name shows on the note"],
+        options: ["Nobody notices: the signature still checks", "The id no longer matches, so apps reject it", "Only the relay's operator can see the change"],
         answer: 1,
         explain: "The id is the hash of the content, and the signature covers the id. Any change breaks the check.",
       },

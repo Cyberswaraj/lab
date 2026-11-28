@@ -48,7 +48,7 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "Why does your follow list live on relays, not in the app?",
-        options: ["So the app can sell it", "So every app you use sees the same follows, and no app can hold them hostage", "It's faster"],
+        options: ["So apps can show you ads based on it", "So every app sees the same follows", "Because relays are faster than apps"],
         answer: 1,
         explain: "Your follow list is a signed kind 3 event. Any app can read it; only you can change it.",
       },
@@ -96,8 +96,8 @@ const lesson: Lesson = {
       ),
       quiz: {
         question: "You switch to a new Nostr app next year. What do you need to bring?",
-        options: ["An export file from the old app", "Your private key (ideally through a signer)", "A new account and your friends' emails"],
-        answer: 1,
+        options: ["An export file from the old app", "A new account and your friends' emails", "Just your private key"],
+        answer: 2,
         explain: "Your key unlocks everything: profile, notes and follows are already on the relays.",
       },
     },

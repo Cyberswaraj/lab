@@ -164,8 +164,8 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "You switched to the second user. Why can't you see your note.txt?",
-        options: ["It was deleted when you switched", "Each user has their own home folder", "The note was encrypted"],
-        answer: 1,
+        options: ["The lab deletes files when you switch users", "Notes stay hidden until you log out again", "Each user has their own home folder"],
+        answer: 2,
         explain: "Your note is still in your own Documents folder. The new user starts in their own, empty home folder.",
       },
     },

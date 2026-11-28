@@ -63,8 +63,8 @@ const lesson: Lesson = {
       ),
       quiz: {
         question: "Who can take your Nostr identity away?",
-        options: ["The app you use", "The relay you post to", "Only someone who gets your private key"],
-        answer: 2,
+        options: ["Whoever gets your private key", "The app, if it bans your account", "The relays, by deleting your profile"],
+        answer: 0,
         explain: "Apps and relays only show and store your signed notes. Your identity is the key pair, and it lives with you.",
       },
     },

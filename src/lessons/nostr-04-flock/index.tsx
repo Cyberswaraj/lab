@@ -75,12 +75,8 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "Why did flock.lab show your profile without any sign-up?",
-        options: [
-          "Chirp sent it your password",
-          "It read the same signed events from the same relays",
-          "flock.lab and Chirp are the same app",
-        ],
-        answer: 1,
+        options: ["Chirp shared your login with it", "Both apps are made by the same company", "It read your events from the relays"],
+        answer: 2,
         explain: "Apps on Nostr are just different windows onto the same signed events on relays.",
       },
     },

@@ -114,8 +114,8 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "What does EOSE from a relay mean?",
-        options: ["The relay is shutting down", "It has sent all the stored events that match; new ones will follow live", "Your event was rejected"],
-        answer: 1,
+        options: ["The relay is about to close the connection", "Your filter was wrong and nothing matched", "Stored matches are done; new ones come live"],
+        answer: 2,
         explain: "EOSE = End Of Stored Events. Apps use it to stop showing the loading spinner.",
       },
     },

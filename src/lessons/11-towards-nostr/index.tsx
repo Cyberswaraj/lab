@@ -168,8 +168,8 @@ const lesson: Lesson = {
       ),
       quiz: {
         question: "On Nostr, what decides that a post is yours?",
-        options: ["The relay you posted to", "Your username", "A valid signature from your private key"],
-        answer: 2,
+        options: ["The relay you posted it to", "A signature from your private key", "Your username and profile picture"],
+        answer: 1,
         explain: "Names can be copied, relays can change. Only your private key can make your signature.",
       },
     },
@@ -235,8 +235,8 @@ const lesson: Lesson = {
       ),
       quiz: {
         question: "A website asks for your nsec to “verify your account”. What do you do?",
-        options: ["Paste it, it's just a code", "Give the npub instead, or use a signer; never the nsec", "Paste it, then change it later"],
-        answer: 1,
+        options: ["Paste it: it's only used to log you in", "Paste it, then change it afterwards", "Never: give the npub, or use a signer"],
+        answer: 2,
         explain: "An nsec can't be changed or revoked. Whoever has it can post as you forever.",
       },
     },

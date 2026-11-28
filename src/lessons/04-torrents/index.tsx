@@ -164,8 +164,8 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "What is inside a .torrent file?",
-        options: ["The file itself, compressed", "The names, sizes and a hash of every piece", "A list of passwords"],
-        answer: 1,
+        options: ["Names, sizes and a hash of every piece", "The files themselves, compressed to save space", "The addresses of everyone sharing the files"],
+        answer: 0,
         explain: "A .torrent is small: it only describes the files and gives the fingerprint of each piece. The data comes from peers.",
       },
     },
@@ -204,7 +204,7 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "A peer sends a piece whose SHA-1 doesn’t match the torrent. What happens?",
-        options: ["It is kept anyway", "The whole download starts over", "Only that piece is thrown away and fetched again"],
+        options: ["It's kept and repaired by error correction", "The whole download is thrown away and restarts", "That piece is dropped and fetched again"],
         answer: 2,
         explain: "Each piece is checked on its own, so one bad piece costs only that piece. The rest of the download is safe.",
       },
@@ -243,11 +243,7 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "A magnet link has only 40 hex characters. Why can you trust the files you get from it?",
-        options: [
-          "Because the website is trusted",
-          "The metadata must hash to that info hash, and every piece must match the piece hashes in it",
-          "Because magnet links are encrypted",
-        ],
+        options: ["The site that shared the link vouches for it", "Everything you get must hash back to that info hash", "Magnet links are encrypted, so nobody can change them"],
         answer: 1,
         explain: "The info hash pins down the metadata, and the metadata pins down every piece. One short hash protects the whole download.",
       },
@@ -272,7 +268,7 @@ const lesson: Lesson = {
       ),
       quiz: {
         question: "Who decides which pieces are good?",
-        options: ["The tracker", "The peers vote", "Your own computer, by hashing each piece"],
+        options: ["The tracker, which checks each piece for you", "The other peers, by voting on each piece", "Your own computer, by hashing each piece"],
         answer: 2,
         explain: "Nobody has to be trusted: your computer computes the hash itself and compares.",
       },
