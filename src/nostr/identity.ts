@@ -1,0 +1,129 @@
+import { hexToBytes } from "@noble/hashes/utils.js";
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { newNostrKeys, nostrKeysFromMnemonic, nostrKeysFromSecret, signNostrEvent, type NostrEvent, type NostrKeys } from "../crypto/wallet";
+import { os, useProfile } from "../os/api";
+import { idbStorage } from "../os/persist";
+import type { ProfileId } from "../os/types";
+import { DEFAULT_RELAYS } from "./config";
+import { nip19Decode } from "./nip19";
+
+/*
+ * Each lab user has one Nostr identity (a key pair) and one relay list, shared by every client in the OS:
+ * that is the point of the course (same identity and data, different apps). Keys are kept in the browser.
+ */
+
+export interface RelayEntry {
+  url: string;
+  read: boolean;
+  write: boolean;
+}
+
+interface Saved {
+  secretHex: string;
+  source: "generated" | "imported" | "seed";
+  created: number;
+}
+
+interface NostrState {
+  identities: Record<ProfileId, Saved>;
+  relays: Record<ProfileId, RelayEntry[]>;
+  setIdentity(user: ProfileId, s: Saved): void;
+  forgetIdentity(user: ProfileId): void;
+  setRelays(user: ProfileId, relays: RelayEntry[]): void;
+}
+
+export const useNostr = create<NostrState>()(
+  persist(
+    (set) => ({
+      identities: {},
+      relays: {},
+      setIdentity: (user, s) => set((st) => ({ identities: { ...st.identities, [user]: s } })),
+      forgetIdentity: (user) =>
+        set((st) => {
+          const identities = { ...st.identities };
+          delete identities[user];
+          return { identities };
+        }),
+      setRelays: (user, relays) => set((st) => ({ relays: { ...st.relays, [user]: relays } })),
+    }),
+    {
+      name: "lab:nostr",
+      storage: idbStorage(),
+      version: 1,
+      partialize: (s) => ({ identities: s.identities, relays: s.relays }) as NostrState,
+    },
+  ),
+);
+
+export const normaliseRelay = (url: string) => {
+  let u = url.trim();
+  if (!/^wss?:\/\//.test(u)) u = /^(localhost|127\.|\[::1\])/.test(u) ? `ws://${u}` : `wss://${u}`;
+  return u.replace(/\/+$/, "");
+};
+
+/* ---------------- non-React accessors (commands, handlers) ---------------- */
+
+export function myKeys(user = os.profile().id): NostrKeys | undefined {
+  const s = useNostr.getState().identities[user];
+  return s ? nostrKeysFromSecret(hexToBytes(s.secretHex)) : undefined;
+}
+
+export function myRelays(user = os.profile().id): RelayEntry[] {
+  return useNostr.getState().relays[user] ?? DEFAULT_RELAYS.map((url) => ({ url, read: true, write: true }));
+}
+
+export const readRelays = (user?: ProfileId) => myRelays(user).filter((r) => r.read).map((r) => r.url);
+export const writeRelays = (user?: ProfileId) => myRelays(user).filter((r) => r.write).map((r) => r.url);
+
+function saveIdentity(keys: NostrKeys, source: Saved["source"]) {
+  useNostr.getState().setIdentity(os.profile().id, { secretHex: keys.secretHex, source, created: Date.now() });
+  os.emit({ type: "nostr:identity", npub: keys.npub, source });
+  return keys;
+}
+
+export const generateIdentity = () => saveIdentity(newNostrKeys(), "generated");
+export const identityFromSeed = (mnemonic: string) => saveIdentity(nostrKeysFromMnemonic(mnemonic), "seed");
+
+/** Import an nsec (or 64-char hex secret). Throws on anything else. */
+export function importIdentity(nsecOrHex: string): NostrKeys {
+  const t = nsecOrHex.trim();
+  let hex: string;
+  if (/^[0-9a-f]{64}$/i.test(t)) hex = t.toLowerCase();
+  else {
+    const d = nip19Decode(t);
+    if (d.type !== "nsec") throw new Error("That is not an nsec (private key).");
+    hex = d.hex;
+  }
+  return saveIdentity(nostrKeysFromSecret(hexToBytes(hex)), "imported");
+}
+
+export function setMyRelays(relays: RelayEntry[]) {
+  const seen = new Set<string>();
+  const clean = relays
+    .map((r) => ({ ...r, url: normaliseRelay(r.url) }))
+    .filter((r) => r.url.length > 6 && !seen.has(r.url) && seen.add(r.url));
+  useNostr.getState().setRelays(os.profile().id, clean);
+  os.emit({ type: "nostr:relays", relays: clean.map((r) => r.url) });
+}
+
+/** Sign an event with the current user's key. Throws if they have no identity yet. */
+export function signAsMe(kind: number, content: string, tags: string[][] = []): NostrEvent {
+  const keys = myKeys();
+  if (!keys) throw new Error("No Nostr identity yet: create one first.");
+  return signNostrEvent(keys.secretHex, content, Math.floor(Date.now() / 1000), kind, tags);
+}
+
+/* ---------------- hooks ---------------- */
+
+export function useMyKeys(): NostrKeys | undefined {
+  const me = useProfile();
+  const saved = useNostr((s) => s.identities[me.id]);
+  return saved ? nostrKeysFromSecret(hexToBytes(saved.secretHex)) : undefined;
+}
+
+export function useMyRelays(): RelayEntry[] {
+  const me = useProfile();
+  const relays = useNostr((s) => s.relays[me.id]);
+  return relays ?? DEFAULT_RELAYS.map((url) => ({ url, read: true, write: true }));
+}

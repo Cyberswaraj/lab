@@ -69,8 +69,8 @@ const lesson: Lesson = {
       ),
       quiz: {
         question: "You hash a file you downloaded and get a different hash from the one the developer published. What does it mean?",
-        options: ["The file is fine, hashes change every time", "The file is not the one the developer published", "Your computer is broken"],
-        answer: 1,
+        options: ["It's not the file the developer published", "Nothing: hashes differ a little between computers", "The file is fine but was compressed on the way"],
+        answer: 0,
         explain: "SHA-256 gives the same hash for the same bytes, on every computer, every time. A different hash means different bytes.",
       },
     },
@@ -181,11 +181,7 @@ const lesson: Lesson = {
       tasks: [{ id: "mirror-check", text: <>Run <code>sha256sum -c SHA256SUMS.txt</code> on the mirror’s files</>, done: ranCheck("SHA256SUMS.txt") }],
       quiz: {
         question: "The mirror's own SHA256SUMS.txt matches its apk. Is the apk safe?",
-        options: [
-          "Yes, the checksum matches",
-          "No: the same person who could change the apk could also change the checksum next to it",
-          "Only if the download was fast",
-        ],
+        options: ["Yes: the checksum right next to it matches", "No: the mirror could have changed both", "Yes, as long as the mirror uses HTTPS"],
         answer: 1,
         explain: "A checksum proves the file matches the checksum, nothing more. It must come from a source you trust: the developer, ideally signed with their key.",
       },

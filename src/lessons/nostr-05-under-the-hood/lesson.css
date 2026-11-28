@@ -1,0 +1,8 @@
+/* Lesson nostr-05 widgets. Classes prefixed .nostr101- */
+.nostr101-frames { display: flex; flex-direction: column; gap: 2px; max-height: 14rem; overflow: auto; padding: 0.4rem; margin: 0.5rem 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); font-family: var(--mono); font-size: 0.72rem; }
+.nostr101-frame { display: flex; gap: 0.4rem; white-space: nowrap; overflow: hidden; }
+.nostr101-frame-dir { color: var(--text-faint); flex: none; }
+.nostr101-frame.is-out .nostr101-frame-type { color: var(--accent); }
+.nostr101-frame.is-in .nostr101-frame-type { color: var(--highlight); }
+.nostr101-frame-type { flex: none; min-width: 3.2rem; font-weight: 700; }
+.nostr101-frame-body { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; }

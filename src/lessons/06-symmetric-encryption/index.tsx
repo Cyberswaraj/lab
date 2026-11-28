@@ -237,12 +237,8 @@ const lesson: Lesson = {
       ),
       quiz: {
         question: "You want to send an encrypted file to someone you have never met. What is the hard part with gpg -c?",
-        options: [
-          "The file becomes too big",
-          "Getting the passphrase to them without anyone else learning it",
-          "gpg -c only works for text files",
-        ],
-        answer: 1,
+        options: ["The file grows too big to send by mail", "They need the same version of gpg as you", "Getting the passphrase to them secretly"],
+        answer: 2,
         explain: "Both sides need the same secret, and sharing that secret safely is the problem. Key pairs fix it.",
       },
     },

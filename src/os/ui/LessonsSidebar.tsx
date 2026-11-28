@@ -1,3 +1,4 @@
+import { courseOf, courses, courseTitle } from "../courses";
 import { useLessons, useLessonTaskWatcher } from "../lessons";
 import { lessons } from "../registry";
 import { Button, Icon, IconButton, openMenu } from "./kit";
@@ -47,21 +48,29 @@ export function LessonsSidebar() {
   const pickLesson = (el: HTMLElement) =>
     openMenu(
       el,
-      lessons.map((l, i) => ({
-        label: (
-          <>
-            <span className="lessons-picker-num">{String(l.order).padStart(2, "0")}</span> {l.title}
-          </>
-        ),
-        hint: lessonDone(i) ? "✓" : undefined,
-        onClick: () => s.go(i, 0),
-      })),
+      courses.flatMap((c) => {
+        const inCourse = lessons.map((l, i) => ({ l, i })).filter(({ l }) => courseOf(l) === c.id);
+        if (!inCourse.length) return [];
+        return [
+          { header: c.title },
+          ...inCourse.map(({ l, i }) => ({
+            label: (
+              <>
+                <span className="lessons-picker-num">{String(l.order).padStart(2, "0")}</span> {l.title}
+              </>
+            ),
+            hint: lessonDone(i) ? "✓" : undefined,
+            onClick: () => s.go(i, 0),
+          })),
+        ];
+      }),
     );
 
   return (
     <aside className="lessons" aria-label="Lessons">
       <header className="lessons-head">
         <button className="lessons-picker" onClick={(e) => pickLesson(e.currentTarget)} title="Choose a lesson">
+          <span className="lessons-picker-coursetag">{courseTitle(lesson)}</span>
           <span className="lessons-picker-num">{String(lesson.order).padStart(2, "0")}</span>
           <span className="lessons-picker-title">{lesson.title}</span>
           <Icon.chevronDown />

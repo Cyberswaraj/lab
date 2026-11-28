@@ -65,8 +65,8 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "Who can read a plain mail?",
-        options: ["Only the receiver", "The sender, the receiver and every server that stores or passes it", "Nobody, mail is private"],
-        answer: 1,
+        options: ["Sender, receiver and every server on the way", "Only the receiver, once the mail is delivered", "Nobody, since mail always travels over HTTPS"],
+        answer: 0,
         explain: "Plain mail is like a postcard: everyone who handles it can read it.",
       },
     },
@@ -126,8 +126,8 @@ const lesson: Lesson = {
       ],
       quiz: {
         question: "You encrypted to the second user's public key. Who can decrypt it?",
-        options: ["You, the sender", "The mail server", "Only whoever has the second user's private key"],
-        answer: 2,
+        options: ["You, because you are the one who encrypted it", "Only whoever has their private key", "The mail server, so it can scan for spam"],
+        answer: 1,
         explain: "Anything locked with a public key opens only with the matching private key. Even the sender can't open it again.",
       },
     },
