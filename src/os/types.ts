@@ -90,8 +90,6 @@ export type OsEvent =
       signerFingerprint?: string;
       detached?: { data: Uint8Array; signature: Uint8Array; signaturePath?: Path };
     }
-  | { type: "mail:sent"; from: string; to: string; encrypted: boolean; signed: boolean } // delivered to a local address (not bounced)
-  | { type: "mail:opened"; id: string; encrypted: boolean; decrypted: boolean }
   | { type: "wallet:created"; fingerprint: string }
   | { type: "wallet:restored"; fingerprint: string }
   | { type: "wallet:signed"; address: string }
@@ -232,8 +230,8 @@ export interface CommandManifest {
 export interface LessonTask {
   id: string;
   text: ReactNode; // "Download the .torrent file"
-  /** Return true when this event completes the task. */
-  done(event: OsEvent): boolean;
+  /** Return true when this event completes the task. Omitted for app-backed checks. */
+  done?(event: OsEvent): boolean;
   hint?: ReactNode;
 }
 

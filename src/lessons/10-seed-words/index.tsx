@@ -1,14 +1,42 @@
+import { useState } from "react";
 import { useWallet } from "../../apps/wallet/store";
 import { PathExplainer, SeedPipeline, WordToNumber } from "../../apps/wallet/widgets";
-import { useProfile } from "../../os/api";
+import { useProfile, useProfiles } from "../../os/api";
+import { checkWalletRecovery, chooseWalletRecoveryUser, useLessons, walletRecoveryTask } from "../../os/lessons";
 import type { Lesson } from "../../os/types";
-import { OpenApp } from "../../os/ui/kit";
+import { Button, OpenApp, Select } from "../../os/ui/kit";
 
 function MyPipeline() {
   const me = useProfile();
   const w = useWallet((s) => s.wallets[me.id]);
   if (!w) return <p className="wallet-muted">Create a wallet first, then this shows your own words turning into an address.</p>;
   return <SeedPipeline mnemonic={w.mnemonic} compact showSecrets={false} />;
+}
+
+function RecoveryCheck() {
+  const me = useProfile();
+  const users = useProfiles();
+  const wallet = useWallet((s) => s.wallets[me.id]);
+  const recovery = useLessons((s) => s.walletRecovery);
+  const done = useLessons((s) => s.doneTasks[walletRecoveryTask]);
+  const [failed, setFailed] = useState(false);
+  if (!wallet) return <p>Create your original wallet first, then come back here to choose a recovery user.</p>;
+  return (
+    <>
+      <label className="kit-field">
+        <span className="kit-field-label">Recovery user</span>
+        <Select value={recovery?.partner ?? ""} disabled={done} onChange={(e) => {
+          chooseWalletRecoveryUser(e.target.value);
+          setFailed(false);
+        }}>
+          <option value="">Choose another user</option>
+          {users.filter((u) => u.id !== me.id).map((u) => <option key={u.id} value={u.id}>{u.name} ({u.id})</option>)}
+        </Select>
+      </label>
+      <Button disabled={!recovery || done} onClick={() => setFailed(!checkWalletRecovery())}>Check restore</Button>
+      {failed && <p role="status">No matching restore yet. Restore your original words as the selected user, then return here.</p>}
+    </>
+  );
 }
 
 const lesson: Lesson = {
@@ -77,18 +105,20 @@ const lesson: Lesson = {
           <p>Lost your laptop? With the words you lose nothing. Let's prove it.</p>
           <ol>
             <li>Keep your paper with the 12 words.</li>
-            <li>Switch to your second user (create one from the top bar if you have only one).</li>
+            <li>Choose a recovery user below before switching. Use a second user without a wallet (create one from the top bar if needed).</li>
             <li>
               Open <OpenApp app="wallet">Wallet</OpenApp>, pick <strong>I already have 12 words</strong> and type them.
             </li>
+            <li>Compare the fingerprint and addresses, then return to your first user and press <strong>Check restore</strong>.</li>
           </ol>
+          <RecoveryCheck />
           <p>
-            Same fingerprint, same addresses, same keys. Any BIP39 wallet (Sparrow, Electrum, a hardware wallet) would give the
-            same result: the words are the wallet, the app is just a calculator.
+            Same fingerprint, same addresses, same keys. A compatible BIP39 wallet using the same derivation path would give
+            the same result: the words are the wallet, the app is just a calculator.
           </p>
         </>
       ),
-      tasks: [{ id: "restore", text: "Restore the wallet on another user", done: (e) => e.type === "wallet:restored" }],
+      tasks: [{ id: "restore", text: "Restore the wallet on another user" }],
     },
     {
       title: "Sign a message",

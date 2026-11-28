@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { test, after } from 'node:test';
 
 const { chromium } = createRequire(import.meta.url)('playwright-core');
-const origin = 'http://127.0.0.1:3013';
+const origin = process.env.QA_ORIGIN ?? 'http://127.0.0.1:3013';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
 after(() => browser.close());
 
@@ -184,7 +184,7 @@ async function mailFixture(t, step) {
   };
   const switchUser = async name => {
     await button('User menu').click();
-    await text(name).last().click();
+    await page.locator('.kit-menu-item').getByText(name, { exact: true }).click();
     await button('User menu').getByText(name, { exact: true }).waitFor();
     await open('Mail');
   };
@@ -245,4 +245,209 @@ test('G-4: encrypted-mail credit requires encrypted delivery to another local us
   await send('bob@swaraj.lab', 'QA encrypted delivery', 'This should decrypt for Bob.', { encrypt: 'fetch' });
   assert.equal(await taskDone(task), true);
   await readAsBob('QA encrypted delivery', 'This should decrypt for Bob.', true);
+});
+
+test('cooperative Mail credits Alice only for Bob reading the designated messages', async t => {
+  const { page, app, button, text, create, lesson, send, makeKey, switchUser, taskDone } = await mailFixture(t, 0);
+  const step = n => button(new RegExp(`^Step ${n}:`)).click();
+  const quiz = i => page.locator('.lessons .quiz-option').nth(i).click();
+  const selectMail = subject => app('mail').locator('.mail-item-subject').getByText(subject, { exact: true }).click();
+  const server = () => page.getByRole('tab', { name: 'What the server sees' }).click();
+  const decryptTask = 'Decrypt the mail';
+  const sigTask = 'Open it as the receiver and see a good signature';
+
+  assert.equal(await taskDone('Have at least two users in the lab'), true);
+  await step(2);
+  await send('bob@swaraj.lab', 'Plain exercise', 'The server can read this.');
+  await server();
+  await app('mail').locator('.mail-reader').getByText('The server can read this.', { exact: true }).waitFor();
+  assert.equal(await taskDone('Look at what the server sees'), true);
+  await quiz(0);
+  await step(3);
+  await makeKey();
+  await switchUser('Bob');
+  await lesson('Your Nostr identity');
+  await step(2);
+  await selectMail('Plain exercise');
+  await app('mail').locator('.mail-reader').getByText('The server can read this.', { exact: true }).waitFor();
+  await makeKey();
+  await switchUser('Alice');
+  assert.equal(await taskDone('Both users have a key pair'), true);
+
+  await step(4);
+  await send('bob@swaraj.lab', 'Older signed mail', 'Not the signed exercise payload.', { sign: true });
+  await send('bob@swaraj.lab', 'Older encrypted mail', 'Not the exercise payload.', { encrypt: 'fetch' });
+  await send('bob@swaraj.lab', 'Encrypted exercise', 'The server cannot read this.', { encrypt: true });
+  await server();
+  await app('mail').locator('.mail-reader').getByText(/BEGIN PGP MESSAGE/).waitFor();
+  assert.equal(await taskDone('See the encrypted mail on the server'), true);
+  await quiz(1);
+  await step(5);
+  await create('Charlie', true);
+  await switchUser('Charlie');
+  await button('mail.swaraj.lab').click();
+  await selectMail('Encrypted exercise');
+  assert.equal(await button('Decrypt').count(), 0, 'a third user only sees server ciphertext');
+  await switchUser('Alice');
+  assert.equal(await taskDone(decryptTask), false);
+  await switchUser('Bob');
+  await selectMail('Encrypted exercise');
+  await button('Decrypt').waitFor();
+  await page.evaluate(async () => {
+    const { os } = await import('/src/os/api.ts');
+    const { useMail } = await import('/src/apps/mail/store.ts');
+    const m = useMail.getState().messages.find(m => m.subject === 'Encrypted exercise');
+    os.emit({ type: 'mail:opened', id: m.id, encrypted: true, decrypted: true });
+  });
+  await selectMail('Older encrypted mail');
+  await button('Decrypt').click();
+  await text('Not the exercise payload.').waitFor();
+  await switchUser('Alice');
+  assert.equal(await taskDone(decryptTask), false, 'selection, spoofed event and unrelated decryption are not evidence');
+  await switchUser('Bob');
+  await selectMail('Encrypted exercise');
+  await button('Decrypt').click();
+  await text('The server cannot read this.').waitFor();
+  assert.equal(await taskDone('Create or import your Nostr identity'), false);
+  await switchUser('Alice');
+  assert.equal(await taskDone(decryptTask), true);
+
+  await step(6);
+  await send('charlie@swaraj.lab', 'Wrong signed recipient', 'This does not go to Bob.', { sign: true });
+  assert.equal(await taskDone('Send a signed mail'), false);
+  await send('bob@swaraj.lab', 'Signed exercise', 'This is from Alice.', { sign: true });
+  assert.equal(await taskDone(sigTask), false, 'the sender cannot verify on the receiver’s behalf');
+  await switchUser('Bob');
+  await selectMail('Signed exercise');
+  await button('Get key & check').waitFor();
+  await page.evaluate(async () => {
+    const { os } = await import('/src/os/api.ts');
+    os.emit({ type: 'custom', name: 'mail:verified', data: { ok: true, state: 'good' } });
+  });
+  await selectMail('Older signed mail');
+  await button('Get key & check').click();
+  await app('mail').getByText(/Good signature from/).waitFor();
+  await switchUser('Alice');
+  assert.equal(await taskDone(sigTask), false, 'a spoofed event and a good signature on an unrelated message are not evidence');
+  await switchUser('Bob');
+  await selectMail('Signed exercise');
+  await app('mail').getByText(/Good signature from/).waitFor();
+  await switchUser('Alice');
+  assert.equal(await taskDone(sigTask), true);
+  await quiz(0);
+  await text('Done! Press Next to continue.').waitFor();
+  const hint = page.locator('.kit-menu-item').filter({ hasText: 'Encrypted mail' }).locator('.kit-menu-hint');
+  await page.locator('.lessons-picker').click();
+  await hint.waitFor();
+  await page.keyboard.press('Escape');
+  await switchUser('Bob');
+  assert.equal(await taskDone('Create or import your Nostr identity'), false);
+  await page.locator('.lessons-picker').click();
+  assert.equal(await hint.count(), 0);
+});
+
+test('cooperative Mail also accepts an encrypted signature after Bob decrypts and checks it', async t => {
+  const { app, button, send, makeKey, switchUser, readAsBob, taskDone } = await mailFixture(t, 5);
+  const task = 'Open it as the receiver and see a good signature';
+  await makeKey();
+  await switchUser('Bob');
+  await makeKey();
+  await switchUser('Alice');
+  await send('bob@swaraj.lab', 'Encrypted signature', 'Private and signed.', { sign: true, encrypt: 'fetch' });
+  await readAsBob('Encrypted signature', 'Private and signed.', true);
+  await button('Get key & check').waitFor();
+  await switchUser('Alice');
+  assert.equal(await taskDone(task), false, 'decryption does not verify an unknown signature');
+  await readAsBob('Encrypted signature', 'Private and signed.');
+  await button('Get key & check').click();
+  await app('mail').getByText(/Good signature from/).waitFor();
+  await switchUser('Alice');
+  assert.equal(await taskDone(task), true);
+});
+
+test('cooperative Wallet requires a fresh restore of Alice’s words by the selected Bob profile', async t => {
+  const { page, button, text, app, open, create, lesson, taskDone } = await fixture(t);
+  const step = n => button(new RegExp(`^Step ${n}:`)).click();
+  const quiz = i => page.locator('.lessons .quiz-option').nth(i).click();
+  const task = 'Restore the wallet on another user';
+  const switchTo = async name => {
+    await button('User menu').click();
+    await page.locator('.kit-menu-item').getByText(name, { exact: true }).click();
+    await button('User menu').getByText(name, { exact: true }).waitFor();
+  };
+  const restore = async words => {
+    await app('wallet').getByText('I already have 12 words', { exact: true }).click();
+    assert.ok(await button('Restore wallet').isDisabled());
+    await app('wallet').getByLabel('Word 1', { exact: true }).fill(words.join(' '));
+    await button('Restore wallet').click();
+    await text('restored from words').waitFor();
+    return app('wallet').locator('[title="Master key fingerprint"]').innerText();
+  };
+
+  await create('Bob', true);
+  await create('Charlie', true);
+  await lesson('Seed words');
+  await step(2);
+  await open('Wallet');
+  await button(/^Create a new wallet Get 12/).click();
+  const words = await page.locator('.wallet-words-w').allInnerTexts();
+  assert.equal(words.length, 12);
+  await button('I wrote them down').click();
+  for (const row of await page.locator('.wallet-quiz-row').all()) {
+    const index = Number((await row.locator('.wallet-quiz-n').innerText()).replace(/\D/g, '')) - 1;
+    await row.getByRole('button', { name: words[index], exact: true }).click();
+  }
+  await button('Open my wallet').click();
+  const fingerprint = await app('wallet').locator('[title="Master key fingerprint"]').innerText();
+  assert.equal(await taskDone('Create a wallet and pass the word check'), true);
+  await step(3);
+  await quiz(2);
+  await step(4);
+  await page.evaluate(async fingerprint => {
+    const { os } = await import('/src/os/api.ts');
+    os.emit({ type: 'wallet:restored', fingerprint, profile: 'bob' });
+  }, fingerprint.trim());
+  assert.equal(await taskDone(task), false, 'a forged restore event is not evidence');
+  await page.getByLabel('Recovery user').selectOption('bob');
+  await button('Check restore').click();
+  assert.equal(await taskDone(task), false, 'selecting a recovery user does not perform a restore');
+
+  await switchTo('Charlie');
+  await open('Wallet');
+  assert.equal(await restore(words), fingerprint);
+  await switchTo('Alice');
+  await button('Check restore').click();
+  assert.equal(await taskDone(task), false, 'a third user with the right words is not the recovery partner');
+
+  await switchTo('Bob');
+  await open('Wallet');
+  const unrelated = [...Array(11).fill('abandon'), 'about']; // public BIP39 test vector, no funds
+  assert.notEqual(await restore(unrelated), fingerprint);
+  await switchTo('Alice');
+  await button('Check restore').click();
+  assert.equal(await taskDone(task), false, 'Bob’s unrelated wallet is not Alice’s wallet');
+
+  await switchTo('Bob');
+  await open('Wallet');
+  await app('wallet').getByText('Seed words', { exact: true }).click();
+  await button('Forget this wallet').click();
+  await button('Forget wallet').click();
+  assert.equal(await restore(words), fingerprint);
+  await text(/Same words, same wallet/).waitFor();
+  await lesson('Seed words');
+  await step(4);
+  assert.equal(await taskDone(task), false);
+  await switchTo('Alice');
+  assert.equal(await page.getByLabel('Recovery user').inputValue(), 'bob');
+  await button('Check restore').click();
+  assert.equal(await taskDone(task), true);
+  await step(5);
+  await open('Wallet');
+  await app('wallet').getByText('Sign a message', { exact: true }).click();
+  await button('Sign with private key #0').click();
+  await button('Verify').click();
+  await text('Valid: signed by the owner of this address').waitFor();
+  await quiz(0);
+  await page.locator('.lessons-picker').click();
+  await page.locator('.kit-menu-item').filter({ hasText: 'Seed words' }).locator('.kit-menu-hint').waitFor();
 });

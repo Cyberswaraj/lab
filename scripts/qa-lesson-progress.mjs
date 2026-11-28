@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE ?? "playwright-core");
-const origin = "http://127.0.0.1:3012";
+const origin = process.env.QA_ORIGIN ?? "http://127.0.0.1:3012";
 const cases = process.argv.slice(2);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 

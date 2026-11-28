@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { formatFingerprint, useKeyring, type StoredKey } from "../../crypto/pgp";
 import { os, useProfile, useProfiles } from "../../os/api";
+import { recordLessonMailRead, recordLessonMailSent, recordLessonMailServerView } from "../../os/lessons";
 import type { AppProps, Profile } from "../../os/types";
 import { EyeIcon, InboxIcon, KeyIcon, LockIcon, OpenLockIcon, PenIcon, SealIcon, SentIcon, ServerIcon, TrashIcon } from "./icons";
 import {
@@ -85,18 +86,13 @@ export function MailApp({ args, setTitle }: AppProps) {
     setFolder(f);
     setSelected(undefined);
     setDraft(undefined);
-    if (f === "server") os.emit({ type: "custom", name: "mail:server-view", data: { folder: true } });
   };
 
   const select = (m: StoredMail) => {
     setDraft(undefined);
     setSelected(m.id);
-    if (folder !== "server") {
-      if (sameAddress(m.to, me.email)) useMail.getState().markRead(me.id, m.id);
-      os.emit({ type: "mail:opened", id: m.id, encrypted: m.kind === "encrypted", decrypted: opened.has(`${me.id}:${m.id}`) });
-    } else {
-      os.emit({ type: "custom", name: "mail:server-view", data: { id: m.id, kind: m.kind } });
-    }
+    if (folder === "server") recordLessonMailServerView(me, m);
+    else if (sameAddress(m.to, me.email)) useMail.getState().markRead(me.id, m.id);
   };
 
   return (
@@ -301,9 +297,7 @@ function Compose({ me, draft, setDraft, onSent }: { me: Profile; draft: Draft; s
         kind = "signed";
       }
       const { delivered, mail } = sendMail(me, to, draft.subject.trim(), body, kind, draft.sign, os.profiles());
-      if (delivered) {
-        os.emit({ type: "mail:sent", from: mail.from, to: mail.to, encrypted: mail.kind === "encrypted", signed: mail.signed });
-      }
+      if (delivered) recordLessonMailSent(me, mail);
       if (kind === "encrypted") opened.set(`${me.id}:${mail.id}`, { text: draft.body, sig: draft.sign ? { state: "good", signer: mine!.userId } : { state: "none" } });
       os.notify(delivered ? `Sent to ${to}` : `${to} does not exist here: the server bounced it`, { kind: delivered ? "success" : "error" });
       onSent(mail);
@@ -484,16 +478,23 @@ function Reader({ m, me, serverOnly, folder, onDelete }: { m: StoredMail; me: Pr
 
   // Signed (not encrypted) mail: verify straight away, like a mail client does.
   useEffect(() => {
+    let current = true;
     if (m.kind === "signed" && !serverOnly) void openMail(m, me).then((r) => {
+      if (!current) return;
       setResult(r);
-      if (r.sig.state !== "none") os.emit({ type: "custom", name: "mail:verified", data: { ok: r.sig.state === "good", state: r.sig.state } });
+      recordLessonMailRead(me, m, r);
     });
-    if (m.kind === "encrypted") void recipientsOf(m, me).then(setRecips);
-  }, [m, me, serverOnly]);
+    if (m.kind === "encrypted") {
+      void recipientsOf(m, me).then(setRecips);
+      const cached = opened.get(cacheKey);
+      if (!serverOnly && cached) recordLessonMailRead(me, m, cached);
+    }
+    return () => { current = false; };
+  }, [m, me, serverOnly, cacheKey]);
 
   const showServer = () => {
     setTab("server");
-    os.emit({ type: "custom", name: "mail:server-view", data: { id: m.id, kind: m.kind } });
+    recordLessonMailServerView(me, m);
   };
 
   const decrypt = async () => {
@@ -503,8 +504,7 @@ function Reader({ m, me, serverOnly, folder, onDelete }: { m: StoredMail; me: Pr
       const r = await openMail(m, me);
       opened.set(cacheKey, r);
       setResult(r);
-      os.emit({ type: "mail:opened", id: m.id, encrypted: true, decrypted: true });
-      if (r.sig.state !== "none") os.emit({ type: "custom", name: "mail:verified", data: { ok: r.sig.state === "good", state: r.sig.state } });
+      recordLessonMailRead(me, m, r);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -518,7 +518,7 @@ function Reader({ m, me, serverOnly, folder, onDelete }: { m: StoredMail; me: Pr
     const r = await openMail(m, me);
     if (m.kind === "encrypted") opened.set(cacheKey, r);
     setResult(r);
-    if (r.sig.state !== "none") os.emit({ type: "custom", name: "mail:verified", data: { ok: r.sig.state === "good", state: r.sig.state } });
+    recordLessonMailRead(me, m, r);
   };
 
   const del = () => {
