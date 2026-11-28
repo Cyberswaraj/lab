@@ -1,6 +1,6 @@
 import { DEFAULT_RELAYS } from "../../nostr/config";
 import { myKeys, myRelays } from "../../nostr/identity";
-import { recordExerciseRelays, useNostrLessonEvidence } from "../../nostr/lesson-evidence";
+import { hasCrossClientFollowRead, recordExerciseRelays, useNostrLessonEvidence } from "../../nostr/lesson-evidence";
 import { RelayEditor } from "../../nostr/ui";
 import { os } from "../../os/api";
 import type { Lesson } from "../../os/types";
@@ -52,9 +52,10 @@ const lesson: Lesson = {
           id: "see",
           text: "See your follow list in another client",
           done: (e) => {
-            if (e.type !== "nostr:follow-list-read") return false;
-            const follow = useNostrLessonEvidence.getState().confirmedFollows[os.profile().id];
-            return !!follow && follow.owner === e.owner && follow.client !== e.client && e.targets.includes(follow.target);
+            // A live view can receive the update before Next is clicked, or even before the writer gets OK.
+            const enter = e.type === "lesson:step" && e.lesson === "nostr-08-follows" && e.step === 1;
+            if (!enter && e.type !== "nostr:follow-list-read" && e.type !== "nostr:followed") return false;
+            return hasCrossClientFollowRead(os.profile().id, myKeys()?.pubkeyHex);
           },
         },
       ],

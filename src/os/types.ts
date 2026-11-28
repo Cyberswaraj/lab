@@ -98,13 +98,14 @@ export type OsEvent =
   | { type: "nostr:identity"; npub: string; source: "generated" | "imported" | "seed" }
   | { type: "nostr:relays"; relays: string[]; added: string[] } // the user's relay list changed
   | { type: "nostr:published"; client: string; kind: number; id: string; pubkey: string; relays: string[]; accepted: number; acceptedRelays: string[] }
+  | { type: "nostr:note-action"; client: string; action: "post" | "reply" | "like"; pubkey: string; targetPubkey?: string } // acknowledged by a relay
   | { type: "nostr:tamper-rejected"; pubkey: string }
   | { type: "nostr:subscribed"; client: string; filters: NostrFilter[]; relays: string[] }
   /** A client showed something: a feed, a profile (`pubkey`), a note, or raw JSON. `mine` = the user's own pubkey. */
   | { type: "nostr:viewed"; client: string; what: "feed" | "profile" | "note" | "json" | "follows"; pubkey?: string; mine: boolean }
   | { type: "nostr:advanced"; client: string; on: boolean } // advanced (under-the-hood) mode toggled
   | { type: "nostr:followed"; client: string; pubkey: string; follow: boolean }
-  | { type: "nostr:follow-list-read"; client: string; owner: string; targets: string[] }
+  | { type: "nostr:follow-list-read"; client: string; owner: string; eventId: string; targets: string[] }
   | { type: "nostr:verified"; client: string; id: string; ok: boolean } // event id + signature checked in the UI
   | { type: "custom"; name: string; data?: unknown };
 

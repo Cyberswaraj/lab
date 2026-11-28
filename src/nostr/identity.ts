@@ -57,16 +57,21 @@ export const useNostr = create<NostrState>()(
   ),
 );
 
+function canonicalRelays(entries: RelayEntry[], parse: (input: string) => string | undefined): RelayEntry[] {
+  const byUrl = new Map<string, RelayEntry>();
+  for (const { url: input, read, write } of entries) {
+    const url = parse(input);
+    if (!url) continue;
+    const prior = byUrl.get(url);
+    byUrl.set(url, { url, read: read || !!prior?.read, write: write || !!prior?.write });
+  }
+  return [...byUrl.values()];
+}
+
 function restoredRelays(saved: RelayEntry[] | undefined): RelayEntry[] {
   if (!saved) return DEFAULT_RELAYS.map((url) => ({ url, read: true, write: true }));
   // Older versions stored malformed URLs. Ignore them rather than connecting to them or blocking edits.
-  const seen = new Set<string>();
-  return saved.flatMap((r) => {
-    const url = parseRelayAddress(r.url);
-    if (!url || seen.has(url)) return [];
-    seen.add(url);
-    return [{ ...r, url }];
-  });
+  return canonicalRelays(saved, parseRelayAddress);
 }
 
 /* ---------------- non-React accessors (commands, handlers) ---------------- */
@@ -106,10 +111,7 @@ export function importIdentity(nsecOrHex: string): NostrKeys {
 }
 
 export function setMyRelays(relays: RelayEntry[]) {
-  const seen = new Set<string>();
-  const clean = relays
-    .map((r) => ({ ...r, url: normaliseRelay(r.url) }))
-    .filter((r) => !seen.has(r.url) && seen.add(r.url));
+  const clean = canonicalRelays(relays, normaliseRelay);
   const user = os.profile().id;
   const previous = myRelays(user);
   if (JSON.stringify(clean) === JSON.stringify(previous)) return;

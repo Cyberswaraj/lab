@@ -1,10 +1,10 @@
 import { create } from "zustand";
-import { signNostrEvent, type NostrEvent } from "../crypto/wallet";
+import { signNostrEvent, verifyNostrEvent, type NostrEvent } from "../crypto/wallet";
 import { os } from "../os/api";
 import { idbStorage } from "../os/persist";
 import type { NostrFilter, ProfileId } from "../os/types";
 import { myKeys, myRelays, readRelays, signAsMe, writeRelays } from "./identity";
-import { recordConfirmedFollow } from "./lesson-evidence";
+import { recordConfirmedFollow, recordFollowRead } from "./lesson-evidence";
 import { compareNewest, fetchEvents, fetchSnapshot, publish, type PublishResult } from "./pool";
 
 /* Shared Nostr data helpers: kinds, profiles (kind 0), follow lists (kind 3), notes, reactions, reposts. */
@@ -104,6 +104,21 @@ export function patchProfile(client: string, me: string, changes: Record<string,
   }, (_, event) => ingestProfile(event));
 }
 
+/** Report an acknowledged app action separately from the relay's kind-only publish telemetry. */
+async function publishNoteAction(
+  client: string, kind: 1 | 7, content: string, tags: string[][],
+  action: "post" | "reply" | "like", target?: NostrEvent,
+): Promise<Published> {
+  const profile = os.profile().id;
+  const published = await signAndPublish(client, kind, content, tags);
+  const { event, results } = published;
+  if (results.some((r) => r.ok) && os.profile().id === profile && myKeys(profile)?.pubkeyHex === event.pubkey &&
+    (action === "post" || (target?.kind === 1 && verifyNostrEvent(target)))) {
+    os.emit({ type: "nostr:note-action", client, action, pubkey: event.pubkey, targetPubkey: target?.pubkey });
+  }
+  return published;
+}
+
 /** Kind 1 note; `replyTo` adds NIP-10 marked e tags and p tags. Hashtags become `t` tags. */
 export function publishNote(client: string, content: string, replyTo?: NostrEvent): Promise<Published> {
   const tags: string[][] = [];
@@ -115,12 +130,14 @@ export function publishNote(client: string, content: string, replyTo?: NostrEven
     ps.forEach((p) => tags.push(["p", p]));
   }
   for (const m of content.matchAll(/(?:^|\s)#([\p{L}\p{N}_]+)/gu)) tags.push(["t", m[1].toLowerCase()]);
-  return signAndPublish(client, 1, content, tags);
+  return publishNoteAction(client, 1, content, tags, replyTo ? "reply" : "post", replyTo);
 }
 
 /** Kind 7 reaction ("+" = like). */
-export const publishReaction = (client: string, target: NostrEvent, content = "+") =>
-  signAndPublish(client, 7, content, [["e", target.id], ["p", target.pubkey], ["k", String(target.kind)]]);
+export const publishReaction = (client: string, target: NostrEvent, content = "+") => {
+  const tags = [["e", target.id], ["p", target.pubkey], ["k", String(target.kind)]];
+  return content === "+" ? publishNoteAction(client, 7, content, tags, "like", target) : signAndPublish(client, 7, content, tags);
+};
 
 /** Kind 6 repost (the reposted event as JSON content). */
 export const publishRepost = (client: string, target: NostrEvent) =>
@@ -140,8 +157,8 @@ export const followsOf = (list: NostrEvent | undefined) =>
 /** Call from a follow-list view, with a list received from that client's relay subscription. */
 export function reportFollowRead(client: string, list: NostrEvent | undefined) {
   if (!list || list.kind !== 3 || list.pubkey !== myKeys()?.pubkeyHex) return;
-  const targets = followsOf(list);
-  if (targets.length) os.emit({ type: "nostr:follow-list-read", client, owner: list.pubkey, targets });
+  recordFollowRead(os.profile().id, client, list);
+  os.emit({ type: "nostr:follow-list-read", client, owner: list.pubkey, eventId: list.id, targets: followsOf(list) });
 }
 
 type WriteMark = Pick<NostrEvent, "id" | "created_at"> & { acknowledged: boolean };
@@ -227,8 +244,8 @@ export function setFollow(client: string, me: string, target: string, follow: bo
     const isTarget = (t: string[]) => t[0] === "p" && t[1] === target;
     if (follow && !tags.some(isTarget)) tags.push(["p", target]);
     return { content: latest?.content ?? "", tags: follow ? tags : tags.filter((t) => !isTarget(t)) };
-  }, (user) => {
-    if (follow) recordConfirmedFollow(user, { owner: me, client, target });
+  }, (user, event) => {
+    recordConfirmedFollow(user, follow ? { owner: me, client, eventId: event.id } : undefined);
     if (os.profile().id === user && myKeys(user)?.pubkeyHex === me) {
       os.emit({ type: "nostr:followed", client, pubkey: target, follow });
     }
