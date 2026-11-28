@@ -220,7 +220,11 @@ const lesson: Lesson = {
       title: "Now for real",
       body: () => (
         <>
-          <p>The rest of the workshop uses real Nostr apps on your own phone or laptop. The lab ends here.</p>
+          <p>
+            Next comes real Nostr, inside the lab: pick <strong>Nostr 101</strong> in the lessons picker (click the lesson title
+            at the top of this sidebar). Its apps talk to real relays. Afterwards, the same works with Nostr apps on your own
+            phone or laptop:
+          </p>
           <ul>
             <li>An app makes your key pair for you. Back up the nsec (or the seed words) like a wallet seed.</li>
             <li>Only paste your nsec into apps you trust. Better: use a signer app or browser extension that keeps it.</li>
