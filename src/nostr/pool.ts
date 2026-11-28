@@ -51,7 +51,8 @@ function setStatus(relay: string, status: RelayStatus) {
 /** Relays each event id was seen on (for "seen on 2 relays" and relay hints). */
 const seen = new Map<string, Set<string>>();
 export const seenOn = (id: string) => [...(seen.get(id) ?? [])];
-export const compareNewest = (a: NostrEvent, b: NostrEvent) =>
+type EventOrder = Pick<NostrEvent, "id" | "created_at">;
+export const compareNewest = (a: EventOrder, b: EventOrder) =>
   b.created_at - a.created_at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 interface SubHandlers {
@@ -63,7 +64,11 @@ interface SubHandlers {
 }
 
 type RelayAck = ["OK", string, boolean, string, string?];
-type PublishOutcome = { ok: boolean; message: string; ack?: RelayAck };
+type PublishOutcome = { message: string } & (
+  | { ok: true; delivery: "accepted"; ack: RelayAck }
+  | { ok: false; delivery: "rejected"; ack: RelayAck }
+  | { ok: false; delivery: "unknown" | "not-sent"; ack?: never }
+);
 
 class RelayConnection {
   ws: WebSocket | null = null;
@@ -109,7 +114,7 @@ class RelayConnection {
   }
 
   private failPending(message: string) {
-    for (const p of this.pending.values()) p.finish({ ok: false, message });
+    for (const p of this.pending.values()) p.finish({ ok: false, delivery: p.sent ? "unknown" : "not-sent", message });
     this.expired.clear();
     for (const { h } of this.subs.values()) h.onReadError?.(this.url);
   }
@@ -127,7 +132,9 @@ class RelayConnection {
       p.sent = true;
       this.rawSend(["EVENT", p.event], p.client);
     } catch {
-      p.finish({ ok: false, message: "could not send to relay" });
+      // Treat an exception once send was attempted conservatively.
+      this.expired.add(id);
+      p.finish({ ok: false, delivery: "unknown", message: "could not send to relay" });
     }
   }
 
@@ -169,7 +176,7 @@ class RelayConnection {
       const [, id, ok, message] = ack;
       if (this.expired.delete(id)) return;
       const p = this.pending.get(id);
-      if (p?.sent) p.finish({ ok, message, ack });
+      if (p?.sent) p.finish(ok ? { ok, delivery: "accepted", message, ack } : { ok, delivery: "rejected", message, ack });
     }
   }
 
@@ -189,7 +196,7 @@ class RelayConnection {
 
   publish(ev: NostrEvent, client: string, timeoutMs: number): Promise<PublishOutcome> {
     if (this.pending.has(ev.id) || this.expired.has(ev.id)) {
-      return Promise.resolve({ ok: false, message: "still waiting for a previous acknowledgement for this id" });
+      return Promise.resolve({ ok: false, delivery: "unknown", message: "still waiting for a previous acknowledgement for this id" });
     }
     return new Promise((resolve) => {
       const p = { event: ev, client, sent: false, finish: (r: PublishOutcome) => {
@@ -199,7 +206,7 @@ class RelayConnection {
       } };
       const timer = setTimeout(() => {
         if (p.sent) this.expired.add(ev.id);
-        p.finish({ ok: false, message: "no answer from relay" });
+        p.finish({ ok: false, delivery: p.sent ? "unknown" : "not-sent", message: "no answer from relay" });
       }, timeoutMs);
       this.pending.set(ev.id, p);
       this.connect();
@@ -295,9 +302,7 @@ export async function fetchEvents(o: FetchOptions): Promise<NostrEvent[]> {
   return (await fetchSnapshot(o)).events;
 }
 
-export interface PublishResult extends PublishOutcome {
-  relay: string;
-}
+export type PublishResult = PublishOutcome & { relay: string };
 
 /** Send a signed event to relays and wait for each one's OK. */
 export async function publish(o: { client: string; event: NostrEvent; relays: string[]; timeoutMs?: number }): Promise<PublishResult[]> {

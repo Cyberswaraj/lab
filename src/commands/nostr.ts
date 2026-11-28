@@ -1,7 +1,7 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import { verifyNostrEvent, type NostrEvent } from "../crypto/wallet";
-import { displayName, fetchFollowList, followsOf, kindName, parseMeta, publishNote, publishProfile, reportFollowRead, serialiseForId, setFollow, useProfileCache, type ProfileMeta } from "../nostr/events";
+import { displayName, fetchFollowList, followsOf, kindName, parseMeta, patchProfile, publishNote, reportFollowRead, serialiseForId, setFollow, useProfileCache } from "../nostr/events";
 import { generateIdentity, importIdentity, myKeys, myRelays, readRelays, setMyRelays, signAsMe, useNostr, writeRelays } from "../nostr/identity";
 import { neventEncode, nip19Decode, noteEncode, nprofileEncode, npubEncode, nsecEncode, toPubkeyHex } from "../nostr/nip19";
 import { fetchEvents, publish, subscribe, useRelayLog, type PublishResult } from "../nostr/pool";
@@ -76,7 +76,8 @@ function reportUnreachable(io: CommandIO, relays: string[], fromSeq: number) {
 }
 
 function reportPublish(io: CommandIO, results: PublishResult[]) {
-  for (const r of results) info(io, r.ok ? `${r.relay}: OK` : `${r.relay}: ${r.ack ? "rejected" : "no acknowledgement"} (${r.message || "no reason given"})`);
+  const status = { rejected: "rejected", unknown: "delivery unknown", "not-sent": "not sent" };
+  for (const r of results) info(io, r.ok ? `${r.relay}: OK` : `${r.relay}: ${status[r.delivery]} (${r.message || "no reason given"})`);
   const ok = results.filter((r) => r.ok).length;
   if (!results.length) info(io, "hint: you have no write relays. Add one with: nostr relays add <url>");
   else if (!ok) info(io, "WARNING: no relay confirmed acceptance of the event.");
@@ -290,18 +291,10 @@ async function cmdProfile(args: string[], io: CommandIO): Promise<number> {
   const relays = readRelays();
   if (p.opts.set) {
     if (!me) throw new CmdError("no Nostr identity yet", NO_ID_HINT);
-    const changes = parseSets(p.opts.set);
-    const from = lastSeq();
-    const cur = await latestProfile(me, relays);
-    if (!cur) {
-      reportUnreachable(io, relays, from);
-      info(io, "No profile found on your relays yet: starting a new one.");
-    }
-    const meta: ProfileMeta = { ...(cur ? parseMeta(cur) : {}), ...changes };
-    const { event, results } = await publishProfile(CLIENT, meta);
-    printEvent(io, event, p.bools.has("pretty"));
-    info(io, "hint: kind 0 replaces the whole profile, so the fields you didn't change were copied from the old one.");
-    return reportPublish(io, results);
+    const { event, results } = await patchProfile(CLIENT, me, parseSets(p.opts.set));
+    const status = reportPublish(io, results);
+    if (status === 0) printEvent(io, event, p.bools.has("pretty"));
+    return status;
   }
   const who = p.positional[0] ?? "me";
   const pubkey = pubkeyArg(who, me);

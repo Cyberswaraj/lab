@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { NostrEvent } from "../../crypto/wallet";
-import { displayName, publishProfile, reportFollowRead, useProfileCache, useProfileMeta, type ProfileMeta } from "../../nostr/events";
+import { displayName, patchProfile, reportFollowRead, useProfileCache, useProfileMeta, type ProfileMeta } from "../../nostr/events";
 import { useMyKeys } from "../../nostr/identity";
 import { noteEncode, npubEncode } from "../../nostr/nip19";
 import { MyNpub, RelayEditor } from "../../nostr/ui";
@@ -394,16 +394,19 @@ const FIELDS: { key: keyof ProfileMeta; label: string; hint?: string; long?: boo
 
 function ProfileForm({ pubkey }: { pubkey: string }) {
   const meta = useProfileMeta(pubkey);
-  const [draft, setDraft] = useState<ProfileMeta | null>(null);
+  const [draft, setDraft] = useState<Record<string, string> | null>(null);
   const [busy, setBusy] = useState(false);
-  const value = draft ?? meta ?? {};
+  const value = { ...meta, ...draft };
   const save = async () => {
+    if (!draft) return;
     setBusy(true);
     try {
-      const { results } = await publishProfile(CLIENT, { ...meta, ...value });
+      const { results } = await patchProfile(CLIENT, pubkey, draft);
       const ok = results.filter((r) => r.ok).length;
-      os.notify(ok ? `Profile saved on ${ok} of ${results.length} relays` : "No relay accepted your profile", { kind: ok ? "success" : "error" });
+      os.notify(ok ? `Profile saved on ${ok} of ${results.length} relays` : "No relay confirmed acceptance of your profile", { kind: ok ? "success" : "error" });
       if (ok) setDraft(null);
+    } catch (e) {
+      os.notify(e instanceof Error ? e.message : String(e), { kind: "error" });
     } finally {
       setBusy(false);
     }
@@ -414,9 +417,9 @@ function ProfileForm({ pubkey }: { pubkey: string }) {
         <label key={f.key}>
           <span>{f.label}</span>
           {f.long ? (
-            <textarea className="flock-textarea is-small" value={value[f.key] ?? ""} onChange={(e) => setDraft({ ...value, [f.key]: e.target.value })} />
+            <textarea disabled={busy} className="flock-textarea is-small" value={value[f.key] ?? ""} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })} />
           ) : (
-            <input className="flock-input" value={value[f.key] ?? ""} placeholder={f.hint} onChange={(e) => setDraft({ ...value, [f.key]: e.target.value })} />
+            <input disabled={busy} className="flock-input" value={value[f.key] ?? ""} placeholder={f.hint} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })} />
           )}
         </label>
       ))}
@@ -453,7 +456,7 @@ export function SettingsPage() {
       </div>
       <div className="flock-panel">
         <h2>Your profile</h2>
-        <ProfileForm pubkey={keys.pubkeyHex} />
+        <ProfileForm key={keys.pubkeyHex} pubkey={keys.pubkeyHex} />
       </div>
       <div className="flock-panel">
         <h2>Your relays</h2>

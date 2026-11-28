@@ -161,7 +161,7 @@ it.each([null, "false"])("does not turn a silent relay or nonboolean OK (%s) int
   const event = signNostrEvent(keys.secretHex, "test transport");
   const [result] = await publish({ client: "inspector", event, relays: [a.url], timeoutMs: 150 });
   expect(a.published()).toHaveLength(1);
-  expect(result).toEqual({ relay: a.url, ok: false, message: "no answer from relay" });
+  expect(result).toEqual({ relay: a.url, ok: false, delivery: "unknown", message: "no answer from relay" });
 });
 
 it("captures an explicit OK false with the original event id", async () => {
