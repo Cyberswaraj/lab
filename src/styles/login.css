@@ -4,7 +4,8 @@
 .login-glow { position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
   background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 28px 28px;
   mask-image: radial-gradient(ellipse at 50% 40%, black, transparent 70%); }
-.login-brand { position: relative; justify-self: start; display: flex; align-items: center; gap: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.85rem; }
+.login-brand { position: relative; justify-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.login-brand-name { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.85rem; }
 .login-logo { display: block; }
 .login-foot { position: relative; font-size: 0.78rem; color: var(--text-faint); }
 .login-center { position: relative; align-self: center; display: grid; justify-items: center; gap: 1.75rem; width: min(26rem, 100%); }

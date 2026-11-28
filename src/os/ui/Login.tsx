@@ -3,6 +3,7 @@ import { login, os, useProfiles, useSession } from "../api";
 import { AVATAR_COLOURS, hasPassword, suggestUsername, useUsers, validateUsername } from "../profiles";
 import type { Profile } from "../types";
 import { Avatar, Button, Field, Icon, Input } from "./kit";
+import { ThemeToggle } from "./ThemeToggle";
 import { DialogFrame, dialog } from "./overlays";
 
 /* First-run setup ("Create your user") and the login screen. Nothing else renders until someone logs in. */
@@ -207,8 +208,8 @@ export function LoginScreen() {
     <div className="login">
       <div className="login-glow" aria-hidden="true" />
       <header className="login-brand">
-        <Logo size={30} />
-        <span>Cyberswaraj Lab</span>
+        <span className="login-brand-name"><Logo size={30} /> Cyberswaraj Lab</span>
+        <ThemeToggle />
       </header>
 
       {creating ? (

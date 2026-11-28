@@ -335,7 +335,7 @@ function SchedulePanel({ block, t, nBlocks }: { block: BlockTrace; t: number; nB
 const cellBg = (v: number) => {
   const hue = Math.round(((v >>> 24) / 255) * 100);
   const light = 30 + Math.round((((v >>> 16) & 0xff) / 255) * 70);
-  return `color-mix(in oklab, color-mix(in oklab, var(--highlight) ${hue}%, var(--accent-strong)) ${light}%, var(--pupil))`;
+  return `color-mix(in oklab, color-mix(in oklab, var(--highlight) ${hue}%, var(--accent-strong)) ${light}%, var(--inset))`;
 };
 
 function Bits32({ v }: { v: number }) {

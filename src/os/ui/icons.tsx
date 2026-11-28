@@ -250,6 +250,7 @@ export const Icon = {
       <path d="m20 20-4.4-4.4" />
     </>,
   ),
+  sun: svg(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></>),
   sparkle: svg(<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" />),
   shield: svg(<path d="M12 3 4.5 6v5.5c0 4.5 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5 7.5-9.5V6z" />),
   more: svg(<path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={3} />),
