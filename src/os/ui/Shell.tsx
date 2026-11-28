@@ -48,6 +48,17 @@ const setDesktopSel = (v: string | null) => selListeners.forEach((l) => l(v));
 function Desktop() {
   const windows = useWindows((s) => s.windows);
   const active = activeWindowId(windows);
+  const hasUnsavedDocuments = windows.some((w) => !!w.unsavedDocument);
+  useEffect(() => {
+    if (!hasUnsavedDocuments) return;
+    const beforeUnload = (e: BeforeUnloadEvent) => {
+      if (!useWindows.getState().windows.some((w) => !!w.unsavedDocument)) return;
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => window.removeEventListener("beforeunload", beforeUnload);
+  }, [hasUnsavedDocuments]);
   return (
     <div className="os">
       <TopBar />
@@ -93,11 +104,11 @@ function TopBar() {
       ...(others.length
         ? [
             { header: "Switch user" } as MenuItem,
-            ...others.map((u) => ({ label: u.name, hint: u.id, icon: <Avatar profile={u} size={18} />, onClick: () => os.switchProfile(u.id) })),
+            ...others.map((u) => ({ label: u.name, hint: u.id, icon: <Avatar profile={u} size={18} />, onClick: () => void os.switchProfile(u.id) })),
           ]
         : []),
       { label: "Create another user…", icon: <Icon.userPlus />, onClick: () => void openCreateUserDialog() },
-      { label: "Log out", icon: <Icon.logout />, onClick: () => os.logout() },
+      { label: "Log out", icon: <Icon.logout />, onClick: () => void os.logout() },
       { divider: true },
       {
         label: "Reset lab…",
@@ -106,11 +117,16 @@ function TopBar() {
         onClick: async () => {
           const ok = await dialog.confirm({
             title: "Reset the whole lab?",
-            body: "All users, files, keys, mail, wallets and lesson progress in this browser are deleted. This cannot be undone.",
+            body: "All users, files, unsaved edits, keys, mail, wallets and lesson progress in this browser are deleted. This cannot be undone.",
             confirmLabel: "Reset everything",
             danger: true,
           });
-          if (ok) void resetLab();
+          if (ok) {
+            await resetLab();
+            // Reset already confirmed the loss of drafts; don't ask again on reload.
+            useWindows.setState({ windows: [] });
+            location.reload();
+          }
         },
       },
     ];
@@ -233,7 +249,7 @@ function Dock() {
                 ...(open.length
                   ? [
                       { divider: true },
-                      { label: open.length > 1 ? "Close all" : "Close", icon: <Icon.close />, onClick: () => open.forEach((w) => useWindows.getState().close(w.id)) },
+                      { label: open.length > 1 ? "Close all" : "Close", icon: <Icon.close />, onClick: () => void useWindows.getState().close(open.map((w) => w.id)) },
                     ]
                   : []),
               ]);

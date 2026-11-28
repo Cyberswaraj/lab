@@ -131,6 +131,8 @@ export interface AppProps {
   args: AppArgs;
   /** Change this window's title bar text. */
   setTitle(title: string): void;
+  /** Register the name of a dirty document, or clear it once saved. */
+  setUnsavedDocument(name?: string): void;
   close(): void;
 }
 
@@ -260,11 +262,11 @@ export interface OsApi {
   /** All local users, in creation order. */
   profiles(): Profile[];
   /** Log in as another user. Goes through the login screen if that user has a password. */
-  switchProfile(id: ProfileId): void;
+  switchProfile(id: ProfileId): Promise<void>;
   /** Create a local user (and /home/<username>/{Desktop,Documents,Downloads}). Throws on an invalid or taken username. */
   createUser(input: { name: string; username: string; password?: string; colour?: string }): Profile;
-  /** Close all windows and go back to the login screen. */
-  logout(): void;
+  /** Close all windows and go back to the login screen, unless the user cancels. */
+  logout(): Promise<boolean>;
   openApp(appId: string, args?: AppArgs): string; // returns windowId
   /** Open a file with its default app (or File Opener). */
   openFile(path: Path, appId?: string): void;

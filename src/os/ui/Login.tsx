@@ -224,10 +224,10 @@ export function LoginScreen() {
             </p>
             <ul className="login-points">
               <li>
-                <Icon.shield /> Everything stays in this browser. Nothing is sent anywhere.
+                <Icon.shield /> Cryptography 101 exercises stay in this browser. The websites are simulated, but the cryptography is real.
               </li>
               <li>
-                <Icon.sparkle /> The websites are pretend. The cryptography is real.
+                <Icon.sparkle /> Nostr 101 clients send your signed actions to the real relays you select.
               </li>
             </ul>
           </div>
