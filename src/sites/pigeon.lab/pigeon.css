@@ -8,9 +8,9 @@
 .pigeon-nav nav { display: flex; align-items: center; gap: 1.5rem; font-size: 0.9rem; }
 .pigeon-nav nav a { color: var(--text-muted); text-decoration: none; }
 .pigeon-nav nav a:hover { color: var(--text); }
-.pigeon-nav nav a.pigeon-nav-cta { color: var(--pupil); background: var(--pg); padding: 0.35rem 0.9rem; border-radius: 999px; font-weight: 600; }
+.pigeon-nav nav a.pigeon-nav-cta { color: var(--on-tone); background: var(--pg); padding: 0.35rem 0.9rem; border-radius: 999px; font-weight: 600; }
 
-.pigeon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.65rem 1.25rem; background: var(--pg); color: var(--pupil); border: 1px solid var(--pg); border-radius: 999px; font-weight: 600; font-size: 0.95rem; text-decoration: none; transition: filter 0.15s; }
+.pigeon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.65rem 1.25rem; background: var(--pg); color: var(--on-tone); border: 1px solid var(--pg); border-radius: 999px; font-weight: 600; font-size: 0.95rem; text-decoration: none; transition: filter 0.15s; }
 .pigeon-btn:hover { filter: brightness(1.1); }
 .pigeon-btn-ghost { background: transparent; color: var(--pg); border-color: color-mix(in srgb, var(--pg) 50%, transparent); }
 .pigeon-btn-ghost:hover { background: var(--pg-soft); filter: none; }
@@ -27,7 +27,7 @@
 .pigeon-phone-bar { display: flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.3rem 0.6rem; border-bottom: 1px solid var(--line); font-weight: 600; }
 .pigeon-phone-bar svg { color: var(--pg); }
 .pigeon-bubble { justify-self: start; max-width: 85%; padding: 0.45rem 0.7rem; background: var(--surface-3); border-radius: 0.9rem 0.9rem 0.9rem 0.25rem; }
-.pigeon-bubble-me { justify-self: end; background: var(--pg); color: var(--pupil); border-radius: 0.9rem 0.9rem 0.25rem 0.9rem; }
+.pigeon-bubble-me { justify-self: end; background: var(--pg); color: var(--on-tone); border-radius: 0.9rem 0.9rem 0.25rem 0.9rem; }
 .pigeon-lock { justify-self: center; margin-top: 0.3rem; color: var(--text-faint); font-size: 0.7rem; }
 
 .pigeon-features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; padding: 1rem 2.5rem 3rem; }
@@ -54,7 +54,7 @@
 .pigeon-verify p strong { color: var(--text); }
 .pigeon-verify p code { color: var(--pg); font-size: 0.88em; }
 .pigeon-verify-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr); gap: 2rem; align-items: start; }
-.pigeon-pre { margin: 0.25rem 0 1rem; padding: 0.9rem 1rem; background: var(--pupil); border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 0.75rem; line-height: 1.6; overflow-x: auto; white-space: pre; color: var(--text); }
+.pigeon-pre { margin: 0.25rem 0 1rem; padding: 0.9rem 1rem; background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 0.75rem; line-height: 1.6; overflow-x: auto; white-space: pre; color: var(--text); }
 .pigeon-c { color: var(--text-faint); }
 .pigeon-smalls { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .pigeon-small { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }

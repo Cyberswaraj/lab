@@ -10,6 +10,7 @@ import { LessonsSidebar } from "./LessonsSidebar";
 import { Avatar, Icon, dialog, fileIcon, openMenu, type MenuItem } from "./kit";
 import { LoginScreen, Logo, openCreateUserDialog } from "./Login";
 import { OverlayLayer } from "./overlays";
+import { ThemeToggle } from "./ThemeToggle";
 import { Window } from "./Window";
 import "../../styles/kit.css";
 import "../../styles/login.css";
@@ -125,6 +126,7 @@ function TopBar() {
       {activeApp && <span className="topbar-app">{activeApp.name}</span>}
       <span className="topbar-spacer" />
       <Clock />
+      <ThemeToggle />
       <button
         className={`topbar-btn${lessonsOpen ? " is-active" : ""}`}
         onClick={() => useLessons.getState().setOpen(!lessonsOpen)}

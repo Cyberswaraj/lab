@@ -15,7 +15,9 @@
   --flock-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 
   --bg: #efe8d9;
+  --inset: var(--flock-card);
   --surface: var(--flock-card);
+  --on-tone: var(--flock-card);
   --surface-2: #faf5ea;
   --surface-3: #efe7d6;
   --line: rgb(42 36 29 / 0.12);

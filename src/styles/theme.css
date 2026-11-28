@@ -30,6 +30,10 @@
   --ok: #7fc8a9;
   --bad: #ff6b57;
   --pupil: #0b0504;
+  --inset: var(--pupil);
+  --on-tone: var(--pupil);
+  --desktop-label-shadow: 0 1px 3px rgb(0 0 0 / 0.7);
+  --window-shadow: 0 10px 30px rgb(0 0 0 / 0.45), 0 0 0 1px var(--line);
   --sans: "Space Grotesk", system-ui, sans-serif;
   --mono: "Space Mono", ui-monospace, monospace;
   --radius: 6px;
@@ -51,4 +55,32 @@
   --z-menu: 200000;
   --z-dialog: 300000;
   color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7eee2;
+  --inset: #fffaf3;
+  --surface: #fcf4e9;
+  --surface-2: #fffaf4;
+  --surface-3: #f2e3d3;
+  --line: rgb(68 35 23 / 0.18);
+  --line-strong: rgb(68 35 23 / 0.46);
+  --text: #321b14;
+  --text-muted: #61463b;
+  --text-faint: #715549;
+  --accent: #b72e16;
+  --accent-strong: #9b2410;
+  --accent-hover-fill: #851d0c;
+  --on-accent: #fffaf3;
+  --on-tone: #fffaf3;
+  --highlight: #8b4809;
+  --ok: #216348;
+  --bad: #a12922;
+  --hover: rgb(68 35 23 / 0.07);
+  --overlay: rgb(43 20 14 / 0.4);
+  --shadow: 0 18px 48px rgb(68 35 23 / 0.18), 0 0 0 1px var(--line);
+  --shadow-sm: 0 4px 14px rgb(68 35 23 / 0.12), 0 0 0 1px var(--line);
+  --window-shadow: 0 10px 30px rgb(68 35 23 / 0.14), 0 0 0 1px var(--line);
+  --desktop-label-shadow: none;
 }
