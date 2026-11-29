@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { NostrEvent } from "../../crypto/wallet";
 import { displayName, patchProfile, reportFollowRead, useProfileCache, useProfileMeta, type ProfileMeta } from "../../nostr/events";
+import { isLabUrl } from "../../hosting/namespace";
 import { useMyKeys } from "../../nostr/identity";
 import { noteEncode, npubEncode } from "../../nostr/nip19";
 import { MyNpub, RelayEditor } from "../../nostr/ui";
@@ -166,11 +167,11 @@ export function ProfilePage({ pubkey }: { pubkey: string }) {
   useViewed("profile", pubkey);
 
   const threads = useMemo(() => roots.map((r) => buildThread(r, threadReplies.events.filter((e) => rootOf(e) === r.id))), [roots, threadReplies.events]);
-  const banner = meta?.banner?.trim();
+  const banner = meta?.banner?.trim().replace(/"/g, "");
   const npub = npubEncode(pubkey);
   return (
     <div className="flock-page is-profile">
-      <div className="flock-banner" style={banner ? { backgroundImage: `url("${banner.replace(/"/g, "")}")` } : undefined} />
+      <div className="flock-banner" style={banner && !isLabUrl(banner) ? { backgroundImage: `url("${banner}")` } : undefined} />
       <section className="flock-profile">
         <div className="flock-profile-face">
           <Face pubkey={pubkey} size={104} />

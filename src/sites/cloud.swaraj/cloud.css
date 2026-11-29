@@ -1,0 +1,12 @@
+.cloud-page { max-width: 720px; margin: 0 auto; padding: 24px; color: var(--text); }
+.cloud-page h1, .cloud-page h2 { margin: 0 0 10px; }
+.cloud-page p { margin: 0 0 14px; }
+.cloud-kicker { color: var(--highlight); font-size: 12px; letter-spacing: .09em; text-transform: uppercase; }
+.cloud-nav { display: flex; gap: 8px; padding: 8px 0 14px; }
+.cloud-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 18px; margin-bottom: 12px; }
+.cloud-panel dl { display: grid; grid-template-columns: minmax(80px, max-content) 1fr; column-gap: 14px; row-gap: 8px; }
+.cloud-panel dt { color: var(--text-muted); }
+.cloud-panel dd { margin: 0; overflow-wrap: anywhere; }
+.cloud-panel form { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.cloud-panel label { display: grid; gap: 6px; }
+.cloud-error { color: var(--bad); }

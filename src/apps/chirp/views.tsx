@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { NostrEvent } from "../../crypto/wallet";
 import { displayName, followsOf, patchProfile, reportFollowRead, setFollow, useProfileMeta } from "../../nostr/events";
+import { isLabUrl } from "../../hosting/namespace";
 import { useMyKeys } from "../../nostr/identity";
 import { npubEncode, shortNpub } from "../../nostr/nip19";
 import type { PublishResult } from "../../nostr/pool";
@@ -180,7 +181,7 @@ export function ProfileView({ pubkey }: { pubkey: string }) {
           )}
         </div>
         {meta?.about && <Content text={meta.about} />}
-        {meta?.website && (
+        {meta?.website && !isLabUrl(meta.website) && (
           <a className="chirp-link" href={meta.website} target="_blank" rel="noreferrer noopener">
             {meta.website.replace(/^https?:\/\//, "")}
           </a>

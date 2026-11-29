@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { NostrEvent } from "../../crypto/wallet";
+import { isLabUrl } from "../../hosting/namespace";
 import { displayName, publishNote, setFollow, timeAgo, useProfileMeta, type ProfileMeta } from "../../nostr/events";
 import { useMyKeys } from "../../nostr/identity";
 import { nip19Decode, noteEncode, npubEncode, shortNpub } from "../../nostr/nip19";
@@ -22,7 +23,7 @@ export function Face({ pubkey, size = 40, meta }: { pubkey: string; size?: numbe
   const [broken, setBroken] = useState<string | null>(null);
   const pic = m?.picture?.trim();
   const style = { width: size, height: size, fontSize: size * 0.42 };
-  if (pic && broken !== pic)
+  if (pic && broken !== pic && !isLabUrl(pic))
     return <img className="flock-face" style={style} src={pic} alt="" referrerPolicy="no-referrer" onError={() => setBroken(pic)} />;
   const name = displayName(m, "");
   return (
@@ -200,10 +201,10 @@ export function PersonCard({ pubkey, note, compact }: { pubkey: string; note?: R
         </div>
       </div>
     );
-  const banner = meta?.banner?.trim();
+  const banner = meta?.banner?.trim().replace(/"/g, "");
   return (
     <div className="flock-card">
-      <div className="flock-card-banner" style={banner ? { backgroundImage: `url("${banner.replace(/"/g, "")}")` } : { background: `linear-gradient(120deg, hsl(${hueOf(pubkey)} 40% 86%), hsl(${(hueOf(pubkey) + 40) % 360} 35% 92%))` }} />
+      <div className="flock-card-banner" style={banner && !isLabUrl(banner) ? { backgroundImage: `url("${banner}")` } : { background: `linear-gradient(120deg, hsl(${hueOf(pubkey)} 40% 86%), hsl(${(hueOf(pubkey) + 40) % 360} 35% 92%))` }} />
       <a href={profileHref(pubkey)} className="flock-card-face">
         <Face pubkey={pubkey} size={56} />
       </a>
