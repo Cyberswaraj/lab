@@ -92,11 +92,12 @@ qa('Course boundaries return to the picker, and a returning learner resumes the 
   await button('Nostr 101', lessons).click();
   assert.equal(await dock('Files').count(), 0);
   await lessons.locator('.lessons-picker').click();
-  await page.getByText(/^09\s+Host a Nostr relay$/).click();
+  await page.getByText(/^09\s+Follows and many relays$/).click();
   const lastStep = lessons.getByRole('tablist').getByRole('button').last();
   const title = (await lastStep.getAttribute('aria-label')).replace(/^Step \d+: /, '');
   await lastStep.click();
   await button('Courses', lessons).click();
+  assert.equal(await dock('Chirp').count(), 0);
   await button('Resume lesson', lessons).click();
   await lessons.getByRole('heading', { name: title, exact: true }).waitFor();
   await page.reload();

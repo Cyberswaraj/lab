@@ -55,10 +55,6 @@ try {
     const { fetchSnapshot } = await import(source);
     return fetchSnapshot({ client: 'qa', relays: [url], filters, timeoutMs: 2500 });
   }, { url, filters, source: await pool() });
-  const pick = async () => {
-    await lesson.locator('.lessons-picker').click();
-    await page.locator('.kit-menu-item').filter({ hasText: 'Host a Nostr relay' }).click();
-  };
   const reload = async () => {
     await page.reload();
     await page.locator('.login-user-btn').filter({ hasText: 'QA Alpha' }).click();
@@ -69,7 +65,11 @@ try {
   await page.getByPlaceholder('e.g. Priya').fill('QA Alpha');
   await button(page, 'Create user and start').click();
   await button(page, 'Nostr 101').click();
-  await pick();
+  await lesson.getByRole('tablist').getByRole('button').last().click();
+  await button(lesson, 'Next lesson').click();
+  await lesson.getByRole('tablist').getByRole('button').last().click();
+  await button(lesson, 'Next lesson').click();
+  await lesson.getByRole('heading', { name: 'Get a VM', exact: true }).waitFor();
   await openCloud();
   await cloud.getByLabel('Fictitious account name').fill('Practice Operator');
   await button(cloud, 'Create simulated account').click();
@@ -143,6 +143,11 @@ try {
   await inspector.getByRole('button', { name: /Send REQ/ }).click();
   await inspector.getByText('Hello from my relay', { exact: true }).first().waitFor();
   await done('Read the same event in Relay Inspector');
+  await inspector.locator('.window-close').click();
+  await button(lesson, 'Enable practice relay').click();
+  await done('Enable the practice relay for the next lessons');
+  await button(lesson, 'Next lesson').click();
+  await lesson.getByRole('heading', { name: 'Open Chirp', exact: true }).waitFor();
   const log = await frames();
   assert.ok(log.some(f => f.relay === relay && f.data[0] === 'EOSE' && f.client === 'inspector'));
 
@@ -186,8 +191,13 @@ try {
   assert.equal((await read('wss://example.net', [{}])).complete, true);
   assert.deepEqual(realFrames.slice(0, 2), ['EVENT', 'REQ']);
   await reload();
+  await lesson.getByRole('heading', { name: 'Open Chirp', exact: true }).waitFor();
   assert.deepEqual(await read(relay, [{ ids: [local.id] }]), { complete: true, events: [local] });
+  await lesson.locator('.lessons-picker').click();
+  await page.getByRole('menuitem').filter({ hasText: 'Host a Nostr relay' }).click();
+  await step(4);
   await done('Read the same event in Relay Inspector');
+  await done('Enable the practice relay for the next lessons');
   assert.deepEqual(errors, []);
   assert.deepEqual([...external, ...sockets].filter(url => new URL(url).hostname.replace(/\.$/, '').endsWith('.swaraj')), []);
   console.log('PASS signup, VM, simulated SSH/TLS/DNS, signed CLI write + Inspector read, reload, near misses, zero native .swaraj requests');

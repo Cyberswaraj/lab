@@ -61,13 +61,13 @@ it("migrates v1 without assigning shared progress to anyone", async () => {
     useSystem.getState().setProfile(profile);
     expect(useLessons.getState()).toMatchObject({ lessonIdx: 0, stepIdx: 0, doneTasks: {}, quizAnswers: {} });
   }
-  expect(await get("lab:lessons")).toEqual({ version: 2, state: { byProfile: {}, open: false } });
+  expect(await get("lab:lessons")).toEqual({ version: 3, state: { byProfile: {}, open: false } });
 });
 
 it("restores a v2 profile's lesson and evidence and saves the stable lesson ID", async () => {
   await os.logout();
   await set("lab:lessons", { version: 2, state: { open: true, byProfile: {
-    alpha: { lessonIdx: lesson, stepIdx: 1, doneTasks: { [identity]: true }, quizAnswers: { [quiz]: 0 } },
+    alpha: { lessonIdx: 11, stepIdx: 1, doneTasks: { [identity]: true }, quizAnswers: { [quiz]: 0 } },
   } } });
   await useLessons.persist.rehydrate();
   expect(login("alpha")).toBe(true);
@@ -90,6 +90,20 @@ it("uses the persisted lesson ID when an old index points to a different lesson"
   await useLessons.persist.rehydrate();
   expect(login("alpha")).toBe(true);
   expect(useLessons.getState()).toMatchObject({ lessonIdx: lesson, stepIdx: 1 });
+  await os.logout();
+});
+
+it("migrates literal pre-workspace v2 Seed words and Nostr positions", async () => {
+  await os.logout();
+  await set("lab:lessons", { version: 2, state: { open: true, byProfile: {
+    alpha: { lessonIdx: 9, stepIdx: 3, doneTasks: {}, quizAnswers: {} },
+    beta: { lessonIdx: 11, stepIdx: 1, doneTasks: {}, quizAnswers: {} },
+  } } });
+  await useLessons.persist.rehydrate();
+  expect(login("alpha")).toBe(true);
+  expect(useLessons.getState()).toMatchObject({ lessonId: "10-seed-words", stepIdx: 3, workspace: "lesson" });
+  await os.switchProfile("beta");
+  expect(useLessons.getState()).toMatchObject({ lessonIdx: lesson, lessonId: "nostr-01-identity", stepIdx: 1 });
   await os.logout();
 });
 

@@ -19,7 +19,7 @@ function LessonsApp({ args, close }: AppProps) {
     setShowCourses(false);
   };
 
-  if (showCourses || !lesson || !step)
+  if (showCourses || s.workspace === "courses" || !lesson || !step)
     return (
       <div className="lessons" aria-label="Lessons">
         <div className="lessons-body lessons-courses">
@@ -106,7 +106,7 @@ function LessonsApp({ args, close }: AppProps) {
           <span className="lessons-picker-title">{lesson.title}</span>
           <Icon.chevronDown />
         </button>
-        <Button variant="ghost" onClick={() => setShowCourses(true)}>Courses</Button>
+        <Button variant="ghost" onClick={() => s.setWorkspace("courses")}>Courses</Button>
       </header>
       <div className="lessons-steps" role="tablist" aria-label="Steps">
         {lesson.steps.map((st, i) => (
@@ -179,7 +179,7 @@ function LessonsApp({ args, close }: AppProps) {
         <span className="lessons-nav-count">
           {s.stepIdx + 1} / {lesson.steps.length}
         </span>
-        <Button variant={currentDone ? "primary" : "secondary"} trailing={<Icon.chevronRight />} onClick={atCourseEnd ? () => setShowCourses(true) : s.next}>
+        <Button variant={currentDone ? "primary" : "secondary"} trailing={<Icon.chevronRight />} onClick={atCourseEnd ? () => s.setWorkspace("courses") : s.next}>
           {atCourseEnd ? "Finish course" : isLastStep ? "Next lesson" : "Next"}
         </Button>
       </footer>

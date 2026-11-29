@@ -7,7 +7,7 @@ const nostrCmd = (e: OsEvent, sub: string) => e.type === "terminal:command" && e
 const lesson: Lesson = {
   id: "nostr-07-command-line",
   course: "nostr-101",
-  order: 7,
+  order: 8,
   title: "From the command line",
   summary: "The same identity and data in the terminal: nostr whoami, nostr req, nostr post.",
   steps: [

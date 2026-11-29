@@ -36,7 +36,7 @@ function SampleEvent() {
 const lesson: Lesson = {
   id: "nostr-05-under-the-hood",
   course: "nostr-101",
-  order: 5,
+  order: 6,
   title: "Under the hood",
   summary: "Turn on Advanced mode: see the raw event, recompute its id with SHA-256 and check its signature.",
   steps: [

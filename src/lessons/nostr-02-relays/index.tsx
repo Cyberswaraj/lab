@@ -40,8 +40,8 @@ const lesson: Lesson = {
       body: () => (
         <>
           <p>
-            No public relay is connected automatically. Use your lab-hosted relay for the exercises, or add a relay
-            you choose. Public relays can see and keep what you send them.
+            No public relay is connected automatically. The next lesson will show you how to host and enable a simulated relay without going online.
+            If you already have a real relay you want to use, you can add it here. Public relays can see and keep what you send them.
           </p>
           <p>
             This list is shared: Chirp, flock.swaraj, the Relay Inspector and the terminal all read and write to the same
@@ -57,9 +57,9 @@ const lesson: Lesson = {
       tasks: [
         {
           id: "edit",
-          text: "Change your relay list: add a relay (a suggestion is fine), or switch read/write",
+          text: "Change your relay list: add a real relay, or adjust Read/Write after the hosting lesson",
           done: (e) => e.type === "nostr:relays",
-          hint: "You can undo it right away: the task only checks that you changed something.",
+          hint: "No relay yet? Continue to Host a Nostr relay, then come back to change this list.",
         },
       ],
       quiz: {

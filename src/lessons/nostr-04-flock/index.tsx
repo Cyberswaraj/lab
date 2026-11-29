@@ -7,7 +7,7 @@ const FLOCK = "http://flock.swaraj/";
 const lesson: Lesson = {
   id: "nostr-04-flock",
   course: "nostr-101",
-  order: 4,
+  order: 5,
   title: "Same data, another client",
   summary: "Open flock.swaraj in the browser: your profile and notes are already there.",
   steps: [

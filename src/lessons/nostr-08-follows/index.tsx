@@ -8,7 +8,7 @@ import { Callout, CommandBlock, OpenApp } from "../../os/ui/kit";
 const lesson: Lesson = {
   id: "nostr-08-follows",
   course: "nostr-101",
-  order: 8,
+  order: 9,
   title: "Follows and many relays",
   summary: "Follow people in one app and see it in the others. Your follow list lives with you, on your relays.",
   steps: [

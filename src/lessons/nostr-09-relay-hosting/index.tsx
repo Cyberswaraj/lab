@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { verifyNostrEvent, type NostrEvent } from "../../crypto/wallet";
 import { CLOUD_HOST, relayHost, relayUrl } from "../../hosting/state";
 import { useCloudAccount } from "../../hosting/use-cloud-account";
-import { useMyKeys } from "../../nostr/identity";
+import { setMyRelays, useMyKeys, useMyRelays } from "../../nostr/identity";
 import { useRelayLog, type Frame } from "../../nostr/pool";
 import { os, useProfile } from "../../os/api";
 import { useLessons } from "../../os/lessons";
@@ -133,15 +133,22 @@ function TestStep() {
   const { id } = useProfile();
   const key = useMyKeys();
   const url = relayUrl(id);
+  const relays = useMyRelays();
+  const configured = relays.some((relay) => relay.url === url && relay.read && relay.write);
   const frames = useRelayLog((state) => state.frames);
   const command = `nostr event -k 1 -c "${NOTE}" ${url}`;
-  useHostingTasks(3, useNoteProof(id, key?.pubkeyHex, frames));
+  const proof = useNoteProof(id, key?.pubkeyHex, frames);
+  useHostingTasks(3, { ...proof, configured: proof.read && configured });
   return <>
     <p>Send a signed note using the normal Nostr client. If you don't have a lab Nostr key yet, run <code>nostr key new</code> first. Don't use a real secret key for this exercise.</p>
-    <p>Run <code>{command}</code>. The explicit URL sends only to this relay, not to the default workshop relays. Look for <code>OK</code> and copy the event's <code>id</code> from the JSON.</p>
+    <p>Run <code>{command}</code>. The explicit URL sends only to this relay, not to any other configured relays. Look for <code>OK</code> and copy the event's <code>id</code> from the JSON.</p>
     <TerminalButton input={key ? command : undefined} />
     <p>Open Relay Inspector. Add <code>{url}</code> under Relays, leaving only it checked. Choose <strong>Edit as JSON</strong>, enter <code>{'[{"ids":["PASTE_EVENT_ID_HERE"]}]'}</code> with the copied ID, then click <strong>Send REQ</strong>. The relay sends the stored <code>EVENT</code> and then <code>EOSE</code> (end of stored events).</p>
     <Button onClick={() => os.openApp("inspector")}>Open Relay Inspector</Button>
+    <p>After verifying your note, enable this relay for the next lessons. The lab keeps any other relays you already added.</p>
+    <Button disabled={!proof.read || configured} onClick={() => setMyRelays([...relays.filter((relay) => relay.url !== url), { url, read: true, write: true }])}>
+      {configured ? "Practice relay enabled" : "Enable practice relay"}
+    </Button>
     <p>Other Nostr clients <em>inside this lab</em> can use the same URL. External clients cannot reach it. Keep your practice note off public relays by selecting only the simulated relay when sending.</p>
   </>;
 }
@@ -150,7 +157,7 @@ const lesson: Lesson = {
   id: ID,
   course: "nostr-101",
   apps: ["browser", "terminal", "inspector"],
-  order: 9,
+  order: 3,
   title: "Host a Nostr relay",
   summary: "Practice VM, SSH, DNS and TLS setup; send a signed note through your browser-hosted relay.",
   steps: [
@@ -172,6 +179,7 @@ const lesson: Lesson = {
     { title: "Send and read a note", body: TestStep, tasks: [
       { id: "ok", text: "Get an OK for your signed note" },
       { id: "read", text: "Read the same event in Relay Inspector" },
+      { id: "configured", text: "Enable the practice relay for the next lessons" },
     ] },
   ],
 };
