@@ -1,0 +1,40 @@
+.bootstrap-workbench { display: grid; gap: 0.75rem; }
+.bootstrap-workbench > p { margin: 0; }
+.bootstrap-stage {
+  display: grid;
+  justify-items: start;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.bootstrap-stage > :is(h3, p), .bootstrap-details > p { margin: 0; }
+.bootstrap-stage h3 > span {
+  margin-right: 0.25rem;
+  font: 0.78rem var(--mono);
+  color: var(--highlight);
+}
+.bootstrap-stage .kit-field, .bootstrap-details, .bootstrap-bytes { width: 100%; min-width: 0; }
+.bootstrap-stage textarea { resize: vertical; min-height: 3rem; }
+.bootstrap-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.bootstrap-details { font-size: 0.83rem; }
+.bootstrap-details summary { color: var(--text-muted); cursor: pointer; }
+.bootstrap-details[open] > :not(summary) { margin-top: 0.45rem; }
+.bootstrap-bytes span { color: var(--text-muted); font-size: 0.76rem; }
+.bootstrap-stage pre {
+  margin: 0;
+  padding: 0.38rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--inset);
+  font: 0.76rem/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 9rem;
+  overflow: auto;
+}
+.bootstrap-stage mark { color: var(--inset); background: var(--highlight); }
+.bootstrap-fault { color: var(--bad); font-size: 0.86rem; overflow-wrap: anywhere; }
+.bootstrap-result { color: var(--ok); font-size: 0.86rem; }
