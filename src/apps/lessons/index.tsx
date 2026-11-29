@@ -1,30 +1,55 @@
-import { courseOf, courses, courseTitle } from "../courses";
-import { useLessons, useLessonTaskWatcher } from "../lessons";
-import { lessons } from "../registry";
-import { Button, Icon, IconButton, openMenu } from "./kit";
+import { useEffect, useState } from "react";
+import { courseOf, courses, courseTitle } from "../../os/courses";
+import { useLessons } from "../../os/lessons";
+import { lessons } from "../../os/registry";
+import type { AppManifest, AppProps } from "../../os/types";
+import { Button, Icon, openMenu } from "../../os/ui/kit";
 
-/** Docked lessons panel (right). Collapses to a thin tab; never a floating window. */
-export function LessonsSidebar() {
-  useLessonTaskWatcher();
+function LessonsApp({ args, close }: AppProps) {
   const s = useLessons();
-  if (!s.open)
-    return (
-      <aside className="lessons is-collapsed">
-        <button className="lessons-tab" onClick={() => s.setOpen(true)} title="Show lessons">
-          <Icon.book />
-          <span>Lessons</span>
-        </button>
-      </aside>
-    );
-  const lesson = lessons[s.lessonIdx];
+  const [showCourses, setShowCourses] = useState(false);
+  useEffect(() => {
+    if (args.view === "lesson" || args.view === "courses") setShowCourses(args.view === "courses");
+  }, [args]);
+  const lesson = s.lessonId ? lessons[s.lessonIdx] : undefined;
   const step = lesson?.steps[s.stepIdx];
-  if (!lesson || !step)
+  const startLesson = (li: number, si: number) => {
+    s.go(li, si);
+    s.setWorkspace("lesson");
+    setShowCourses(false);
+  };
+
+  if (showCourses || !lesson || !step)
     return (
-      <aside className="lessons">
-        <div className="lessons-body">
-          <p>No lessons yet.</p>
+      <div className="lessons" aria-label="Lessons">
+        <div className="lessons-body lessons-courses">
+          <p className="lessons-progress">Cyberswaraj Lab</p>
+          <h2>Choose a course</h2>
+          <p>Work through a course with only the apps you need, or open up the whole desktop in Free Play.</p>
+          <div className="lessons-course-list">
+            {courses.map((c) => {
+              const first = lessons.findIndex((l) => courseOf(l) === c.id);
+              if (first < 0) return null;
+              const count = lessons.filter((l) => courseOf(l) === c.id).length;
+              const resume = lesson && step && courseOf(lesson) === c.id;
+              return (
+                <button key={c.id} className="lessons-course" aria-label={c.title} onClick={() => resume ? startLesson(s.lessonIdx, s.stepIdx) : startLesson(first, 0)}>
+                  <Icon.book /> <strong>{c.title}</strong>
+                  <span>{count} {count === 1 ? "lesson" : "lessons"}</span> <Icon.chevronRight />
+                </button>
+              );
+            })}
+          </div>
+          {!lesson && <p>Helping on a second user account? Choose Free Play to open the app for the exercise.</p>}
+          <div className="lessons-course-actions">
+            {lesson && step && <Button variant="primary" onClick={() => startLesson(s.lessonIdx, s.stepIdx)}>Resume lesson</Button>}
+            <Button variant="ghost" onClick={() => {
+              s.setWorkspace("free");
+              close();
+            }}>Free Play</Button>
+          </div>
         </div>
-      </aside>
+      </div>
     );
 
   const Body = step.body;
@@ -44,8 +69,12 @@ export function LessonsSidebar() {
   const tasks = step.tasks ?? [];
   const allTasksDone = tasks.length > 0 && tasks.every((t) => s.doneTasks[`${lesson.id}/${s.stepIdx}/${t.id}`]);
   const currentDone = objectivesDone(lesson, s.stepIdx);
-  const isLast = s.lessonIdx === lessons.length - 1 && s.stepIdx === lesson.steps.length - 1;
+  const course = courseOf(lesson);
+  const previous = lessons[s.lessonIdx - 1];
+  const next = lessons[s.lessonIdx + 1];
+  const atCourseStart = s.stepIdx === 0 && (!previous || courseOf(previous) !== course);
   const isLastStep = s.stepIdx === lesson.steps.length - 1;
+  const atCourseEnd = isLastStep && (!next || courseOf(next) !== course);
 
   const pickLesson = (el: HTMLElement) =>
     openMenu(
@@ -69,7 +98,7 @@ export function LessonsSidebar() {
     );
 
   return (
-    <aside className="lessons" aria-label="Lessons">
+    <div className="lessons" aria-label="Lessons">
       <header className="lessons-head">
         <button className="lessons-picker" onClick={(e) => pickLesson(e.currentTarget)} title="Choose a lesson">
           <span className="lessons-picker-coursetag">{courseTitle(lesson)}</span>
@@ -77,7 +106,7 @@ export function LessonsSidebar() {
           <span className="lessons-picker-title">{lesson.title}</span>
           <Icon.chevronDown />
         </button>
-        <IconButton label="Hide lessons" icon={<Icon.chevronRight />} onClick={() => s.setOpen(false)} />
+        <Button variant="ghost" onClick={() => setShowCourses(true)}>Courses</Button>
       </header>
       <div className="lessons-steps" role="tablist" aria-label="Steps">
         {lesson.steps.map((st, i) => (
@@ -114,7 +143,7 @@ export function LessonsSidebar() {
             {allTasksDone && (
               <li className="lessons-alldone">
                 <Icon.sparkle /> {currentDone
-                  ? `Done! ${isLast ? "That was the last step." : "Press Next to continue."}`
+                  ? `Done! ${atCourseEnd ? "That was the last step." : "Press Next to continue."}`
                   : "Tasks done. Try the quick check."}
               </li>
             )}
@@ -144,16 +173,27 @@ export function LessonsSidebar() {
         )}
       </div>
       <footer className="lessons-nav">
-        <Button variant="ghost" icon={<Icon.chevronLeft />} onClick={s.prev} disabled={s.lessonIdx === 0 && s.stepIdx === 0}>
+        <Button variant="ghost" icon={<Icon.chevronLeft />} onClick={s.prev} disabled={atCourseStart}>
           Back
         </Button>
         <span className="lessons-nav-count">
           {s.stepIdx + 1} / {lesson.steps.length}
         </span>
-        <Button variant={currentDone ? "primary" : "secondary"} trailing={<Icon.chevronRight />} onClick={s.next} disabled={isLast}>
-          {isLastStep && !isLast ? "Next lesson" : "Next"}
+        <Button variant={currentDone ? "primary" : "secondary"} trailing={<Icon.chevronRight />} onClick={atCourseEnd ? () => setShowCourses(true) : s.next}>
+          {atCourseEnd ? "Finish course" : isLastStep ? "Next lesson" : "Next"}
         </Button>
       </footer>
-    </aside>
+    </div>
   );
 }
+
+export default {
+  id: "lessons",
+  name: "Lessons",
+  icon: <Icon.book />,
+  component: LessonsApp,
+  singleInstance: true,
+  defaultSize: { width: 472, height: 680 },
+  defaultPlacement: "right",
+  order: 0,
+} satisfies AppManifest;

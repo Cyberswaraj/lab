@@ -1,4 +1,4 @@
-/** Courses in the lessons sidebar, in order. Lessons name theirs with `course`; none = the first. */
+/** Courses in the Lessons app, in order. Lessons name theirs with `course`; none = the first. */
 export const courses = [
   { id: "crypto-101", title: "Cryptography 101" },
   { id: "nostr-101", title: "Nostr 101" },

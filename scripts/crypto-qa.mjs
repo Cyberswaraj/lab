@@ -40,6 +40,16 @@ async function fixture(t) {
   };
   const open = name => page.locator(`.desktop-icon[title^="${name} ("]`).dblclick();
   const app = name => page.locator(`section[data-app=${name}]`);
+  const prepareWorkspace = async () => {
+    const picker = app('lessons').locator('.lessons-picker');
+    const start = app('lessons').getByRole('button', { name: 'Cryptography 101', exact: true });
+    if (!(await app('lessons').isVisible()))
+      await page.getByRole('navigation', { name: 'Dock' }).getByRole('button', { name: 'Lessons', exact: true }).click();
+    await picker.or(start).waitFor();
+    if (await start.isVisible()) await start.click();
+    const free = page.locator('.topbar').getByRole('button', { name: 'Free Play', exact: true });
+    if (await free.isVisible()) await free.click();
+  };
   const close = name => app(name).getByRole('button', { name: 'Close', exact: true }).click();
   const lesson = async name => {
     await page.locator('.lessons-picker').click();
@@ -52,7 +62,8 @@ async function fixture(t) {
   };
   await page.goto(origin);
   await create('Alice');
-  return { page, button, text, create, open, app, close, lesson, next, taskDone };
+  await prepareWorkspace();
+  return { page, button, text, create, open, app, close, lesson, next, taskDone, prepareWorkspace };
 }
 
 for (const field of ['Message', 'Address', 'Signature']) {
@@ -164,7 +175,7 @@ test('G-3: only Pigeon’s BAD signature on the designated mirror pair earns cre
 
 async function mailFixture(t, step) {
   const lab = await fixture(t);
-  const { page, button, text, create, open, app, lesson, next } = lab;
+  const { page, button, text, create, open, app, lesson, next, prepareWorkspace } = lab;
   await create('Bob', true);
   await lesson('Encrypted mail');
   for (let i = 0; i < step; i++) await next();
@@ -186,6 +197,7 @@ async function mailFixture(t, step) {
     await button('User menu').click();
     await page.locator('.kit-menu-item').getByText(name, { exact: true }).click();
     await button('User menu').getByText(name, { exact: true }).waitFor();
+    await prepareWorkspace();
     await open('Mail');
   };
   const readAsBob = async (subject, body, decrypt = false) => {
@@ -366,7 +378,7 @@ test('cooperative Mail also accepts an encrypted signature after Bob decrypts an
 });
 
 test('cooperative Wallet requires a fresh restore of Alice’s words by the selected Bob profile', async t => {
-  const { page, button, text, app, open, create, lesson, taskDone } = await fixture(t);
+  const { page, button, text, app, open, create, lesson, taskDone, prepareWorkspace } = await fixture(t);
   const step = n => button(new RegExp(`^Step ${n}:`)).click();
   const quiz = i => page.locator('.lessons .quiz-option').nth(i).click();
   const task = 'Restore the wallet on another user';
@@ -374,6 +386,7 @@ test('cooperative Wallet requires a fresh restore of Alice’s words by the sele
     await button('User menu').click();
     await page.locator('.kit-menu-item').getByText(name, { exact: true }).click();
     await button('User menu').getByText(name, { exact: true }).waitFor();
+    await prepareWorkspace();
   };
   const restore = async words => {
     await app('wallet').getByText('I already have 12 words', { exact: true }).click();

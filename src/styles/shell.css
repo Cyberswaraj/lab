@@ -73,7 +73,7 @@ body.is-dragging iframe { pointer-events: none; }
 .window { position: absolute; display: flex; flex-direction: column; background: var(--surface-2); border-radius: var(--radius); box-shadow: var(--window-shadow); overflow: hidden; animation: window-in 0.16s var(--ease); }
 .window.is-active { box-shadow: var(--shadow), 0 0 0 1px var(--line-strong); }
 .window.is-maximized { inset: 0; border-radius: 0; }
-.window.is-minimized { display: none; }
+.window.is-minimized, .window.is-parked { display: none; }
 @keyframes window-in { from { opacity: 0; transform: scale(0.97) translateY(6px); } }
 .window-title { flex: none; display: flex; align-items: center; gap: 0.5rem; height: 2.1rem; padding: 0 0.3rem 0 0.7rem; background: var(--surface); border-bottom: 1px solid var(--line); user-select: none; font-size: 0.82rem; color: var(--text-muted); }
 .window.is-active .window-title { color: var(--text); background: linear-gradient(var(--surface-3), var(--surface)); }
@@ -97,19 +97,23 @@ body.is-dragging iframe { pointer-events: none; }
 .window-edge-nw { top: -2px; left: -2px; cursor: nwse-resize; } .window-edge-se { bottom: -2px; right: -2px; cursor: nwse-resize; }
 
 /* ---------------- Toasts ---------------- */
-.toasts { position: fixed; right: calc(var(--sidebar-w) + 1rem); bottom: calc(var(--dock-h) + 1rem); display: grid; gap: 0.5rem; z-index: 400000; pointer-events: none; }
+.toasts { position: fixed; right: 1rem; bottom: calc(var(--dock-h) + 1rem); display: grid; gap: 0.5rem; z-index: 400000; pointer-events: none; }
 .toast { display: flex; gap: 0.55rem; align-items: flex-start; background: var(--surface-2); box-shadow: var(--shadow); border-left: 3px solid var(--highlight); padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); max-width: 24rem; font-size: 0.88rem; animation: toast-in 0.2s var(--ease); pointer-events: auto; }
 .toast-icon { display: grid; padding-top: 0.15rem; color: var(--highlight); }
 .toast-success { border-left-color: var(--ok); } .toast-success .toast-icon { color: var(--ok); }
 .toast-error { border-left-color: var(--bad); } .toast-error .toast-icon { color: var(--bad); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 
-/* ---------------- Lessons sidebar ---------------- */
-.lessons { width: var(--sidebar-w); flex: none; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); position: relative; z-index: 4; }
-.lessons.is-collapsed { width: 2.5rem; }
-.lessons-tab { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 1rem 0; height: 100%; background: none; border: 0; color: var(--highlight); font-weight: 700; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; }
-.lessons-tab span { writing-mode: vertical-rl; }
-.lessons-tab:hover { background: var(--hover); }
+/* ---------------- Lessons app ---------------- */
+.lessons { display: flex; flex-direction: column; background: var(--surface); }
+.lessons-courses { max-width: 40rem; width: 100%; align-self: center; }
+.lessons-course-list { display: grid; gap: 0.5rem; margin: 1rem 0; }
+.lessons-course { display: flex; align-items: center; gap: 0.6rem; text-align: left; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); padding: 0.65rem 0.75rem; }
+.lessons-course:hover { border-color: var(--line-strong); background: var(--surface-3); }
+.lessons-course strong { flex: 1; }
+.lessons-course svg { color: var(--highlight); }
+.lessons-course span { color: var(--text-muted); font-size: 0.82rem; }
+.lessons-course-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .lessons-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--line); }
 .lessons-picker { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.55rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); text-align: left; }
 .lessons-picker:hover { border-color: var(--line-strong); }

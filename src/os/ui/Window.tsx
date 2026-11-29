@@ -114,7 +114,7 @@ export function Window({ w, active }: { w: WindowState; active: boolean }) {
     };
   };
 
-  // Fit the live desktop without discarding the saved geometry when the sidebar or viewport shrinks.
+  // Fit the live desktop without discarding the saved geometry when the viewport shrinks.
   const style = w.maximized ? { zIndex: w.z } : {
     left: `clamp(0px, ${w.x}px, calc(100% - ${w.width}px))`,
     top: `clamp(0px, ${w.y}px, calc(100% - ${w.height}px))`,
@@ -123,7 +123,7 @@ export function Window({ w, active }: { w: WindowState; active: boolean }) {
     zIndex: w.z,
   };
   const Comp = app.component;
-  const cls = ["window", active && "is-active", w.maximized && "is-maximized", w.minimized && "is-minimized"].filter(Boolean).join(" ");
+  const cls = ["window", active && "is-active", w.maximized && "is-maximized", w.minimized && "is-minimized", w.parked && "is-parked"].filter(Boolean).join(" ");
 
   return (
     <section

@@ -37,7 +37,7 @@ async function run(name, check) {
     await b("Create another user").click();
     await page.getByPlaceholder("e.g. Bob").fill("QA Beta");
     await b("Create and log in").click();
-    await picker.waitFor();
+    await b("Cryptography 101", lesson).click();
   };
   const switchTo = async (name) => {
     await b("User menu").click();
@@ -65,7 +65,7 @@ async function run(name, check) {
     await page.goto(origin);
     await page.getByPlaceholder("e.g. Priya").fill("QA Alpha");
     await page.locator('.login-form button[type="submit"]').click();
-    await picker.waitFor();
+    await b("Cryptography 101", lesson).click();
     await check({ page, b, step, app, lesson, dock, ticks, pick, quiz, picker, item, close, torrents, prepareBook, openMagnet, createBeta, switchTo });
     assert.deepEqual(errors, [], "uncaught browser errors");
     console.log(`PASS ${name}`);
@@ -133,7 +133,7 @@ try {
     assert.equal(await torrents.locator(".torrents-row-sub").filter({ hasText: /^Done/ }).count(), 2);
   });
 
-  await run("profiles", async ({ b, step, app, dock, ticks, pick, quiz, lesson, createBeta, switchTo }) => {
+  await run("profiles", async ({ page, b, step, app, dock, ticks, pick, quiz, lesson, createBeta, switchTo }) => {
     await pick("Your Nostr identity");
     await quiz(0);
     await step(2);
@@ -143,6 +143,7 @@ try {
     await pick("Your Nostr identity");
     assert.equal(await lesson.locator(".quiz-option.is-right").count(), 0);
     await step(2);
+    await b("Free Play", page.locator('.topbar')).click();
     await dock("Chirp");
     await b("Create a new key pair", app("chirp")).waitFor();
     await ticks(0);

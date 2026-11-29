@@ -5,7 +5,7 @@ import { after, test } from 'node:test';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
-const origin = 'http://127.0.0.1:3011';
+const origin = process.env.QA_ORIGIN ?? 'http://127.0.0.1:3011';
 after(() => browser.close());
 
 function qa(name, run) {
@@ -24,7 +24,7 @@ function qa(name, run) {
     const create = async () => {
       await page.getByPlaceholder('e.g. Priya').fill('Local Alpha');
       await button('Create user and start').click();
-      await page.locator('.desktop').waitFor();
+      await button('Free Play', app('lessons')).click();
     };
     try {
       await page.goto(origin, { waitUntil: 'domcontentloaded' });
@@ -106,7 +106,8 @@ qa('OS-1: dock Close all and session changes each confirm once', async ({ page, 
   await menu('Local Beta');
   await confirm('Discard');
   await button('User menu').getByText('Local Beta').waitFor();
-  assert.equal(await page.locator('.window').count(), 0);
+  await app('lessons').waitFor();
+  assert.equal(await editors.count(), 0);
 });
 
 qa('OS-1: beforeunload is cancelled only while a draft is dirty', async ({ page, dock, app, button, create }) => {
@@ -145,10 +146,10 @@ qa('OS-1: lab reset warns about unsaved edits without a second prompt', async ({
   assert.deepEqual(nativeDialogs, []);
 });
 
-qa('OS-2: sidebar and viewport resizing keep window controls reachable', async ({ page, button, dock, app, create }) => {
+qa('OS-2: Lessons and viewport resizing keep window controls reachable', async ({ page, button, dock, app, create }) => {
   await create();
   await page.addStyleTag({ content: '.window { animation: none !important }' });
-  const lessons = button('Lessons', page.locator('.topbar'));
+  const lessons = dock('Lessons');
   const desktop = page.locator('.desktop');
   await lessons.click();
   await dock('Browser').click();
@@ -170,6 +171,7 @@ qa('OS-2: sidebar and viewport resizing keep window controls reachable', async (
   const initial = await win.boundingBox();
   await checkFit();
   await lessons.click();
+  await button('Minimise', app('lessons')).click();
   await checkFit();
   await button('Maximise', controls).click();
   await page.setViewportSize({ width: 900, height: 600 });
@@ -181,6 +183,7 @@ qa('OS-2: sidebar and viewport resizing keep window controls reachable', async (
   await checkFit();
   await page.setViewportSize({ width: 1280, height: 720 });
   await lessons.click();
+  await dock('Browser').click();
   await button('Close', controls).click({ trial: true });
   assert.deepEqual(await win.boundingBox(), initial);
   await button('Close', controls).click();

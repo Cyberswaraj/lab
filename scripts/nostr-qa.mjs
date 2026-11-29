@@ -9,7 +9,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE) : 'playwright-core');
-const app = 'http://127.0.0.1:3014';
+const app = process.env.QA_ORIGIN ?? 'http://127.0.0.1:3014';
 const bobSecret = hexToBytes('00'.repeat(31) + '03');
 const bob = bytesToHex(schnorr.getPublicKey(bobSecret));
 const ravi = 'c'.repeat(64);
@@ -83,6 +83,8 @@ async function check(name, scenario) {
     await p.goto(app);
     await p.getByPlaceholder(/e\.g\. Priya/).fill('Loopback QA');
     await button(/create user and start/i).click();
+    await button('Nostr 101', lesson).click();
+    await button('Free Play', q('.topbar')).click();
     await dock('Terminal');
     await run('nostr key new');
     await scenario({ p, q, win, button, dock, close, next, pick, run, add, ticks, waitTicks, removeDefaults, setRelay, openFlock });

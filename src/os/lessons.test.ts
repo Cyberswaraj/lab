@@ -1,9 +1,10 @@
 import { get, set } from "idb-keyval";
 import { beforeEach, expect, it, vi } from "vitest";
 import { login, os } from "./api";
+import { builtinLessonApps } from "./builtin-lesson-apps";
 import { useLessons } from "./lessons";
 import { useUsers } from "./profiles";
-import { lessons } from "./registry";
+import { LESSONS_APP, appById, lessons, workspaceAppIds } from "./registry";
 import { useSystem } from "./store";
 
 vi.mock("idb-keyval", () => {
@@ -61,4 +62,44 @@ it("migrates v1 without assigning shared progress to anyone", async () => {
     expect(useLessons.getState()).toMatchObject({ lessonIdx: 0, stepIdx: 0, doneTasks: {}, quizAnswers: {} });
   }
   expect(await get("lab:lessons")).toEqual({ version: 2, state: { byProfile: {}, open: false } });
+});
+
+it("restores a v2 profile's lesson and evidence and saves the stable lesson ID", async () => {
+  await os.logout();
+  await set("lab:lessons", { version: 2, state: { open: true, byProfile: {
+    alpha: { lessonIdx: lesson, stepIdx: 1, doneTasks: { [identity]: true }, quizAnswers: { [quiz]: 0 } },
+  } } });
+  await useLessons.persist.rehydrate();
+  expect(login("alpha")).toBe(true);
+  expect(useLessons.getState()).toMatchObject({
+    workspace: "lesson", lessonId: "nostr-01-identity", lessonIdx: lesson, stepIdx: 1,
+    doneTasks: { [identity]: true }, quizAnswers: { [quiz]: 0 },
+  });
+  useLessons.getState().setWorkspace("free");
+  expect(await get("lab:lessons")).toMatchObject({ state: { byProfile: { alpha: {
+    workspace: "free", lessonId: "nostr-01-identity", stepIdx: 1, doneTasks: { [identity]: true },
+  } } } });
+  await os.logout();
+});
+
+it("uses the persisted lesson ID when an old index points to a different lesson", async () => {
+  await os.logout();
+  await set("lab:lessons", { version: 2, state: { open: true, byProfile: {
+    alpha: { lessonIdx: 0, lessonId: "nostr-01-identity", workspace: "lesson", stepIdx: 1, doneTasks: {}, quizAnswers: {} },
+  } } });
+  await useLessons.persist.rehydrate();
+  expect(login("alpha")).toBe(true);
+  expect(useLessons.getState()).toMatchObject({ lessonIdx: lesson, stepIdx: 1 });
+  await os.logout();
+});
+
+it("resolves the built-in workspace mappings to registered apps", () => {
+  for (const [id, toolIds] of Object.entries(builtinLessonApps)) {
+    const index = lessons.findIndex((l) => l.id === id);
+    expect(index, id).toBeGreaterThanOrEqual(0);
+    expect(workspaceAppIds("lesson", index)).toEqual(new Set([LESSONS_APP, ...toolIds]));
+    for (const app of toolIds) expect(appById(app), app).toBeDefined();
+  }
+  expect(workspaceAppIds("courses", lesson)).toEqual(new Set([LESSONS_APP]));
+  expect(workspaceAppIds("free", lesson)).toBeNull();
 });

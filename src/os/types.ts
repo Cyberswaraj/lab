@@ -150,6 +150,8 @@ export interface AppManifest {
   icon: ReactNode; // inline SVG, 24x24 viewBox, currentColor
   component: ComponentType<AppProps>;
   defaultSize?: { width: number; height: number };
+  /** Initial placement only; the window can still be moved, resized or maximised. */
+  defaultPlacement?: "right";
   /** Only one window; opening again focuses it (and passes new args via props). */
   singleInstance?: boolean;
   /** Show in dock and on the desktop (default true). */
@@ -245,7 +247,7 @@ export interface LessonQuiz {
 
 export interface LessonStep {
   title: string;
-  body: ComponentType; // rendered in the sidebar; may embed widgets
+  body: ComponentType; // rendered in the Lessons app; may embed widgets
   tasks?: LessonTask[];
   quiz?: LessonQuiz;
 }
@@ -257,6 +259,8 @@ export interface Lesson {
   order: number; // 4, within the course
   title: string; // "Torrents"
   summary: string;
+  /** App IDs pinned on the desktop and dock in this lesson (Lessons is always available). */
+  apps?: string[];
   steps: LessonStep[];
 }
 

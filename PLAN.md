@@ -1,7 +1,7 @@
 # Cyberswaraj Lab: plan
 
 A hands-on crypto lab that runs entirely in the browser at lab.cyberswaraj.org. It looks and works like a small
-operating system: desktop, windows, apps, a browser with mock websites, profiles, and a lessons sidebar that walks
+operating system: desktop, windows, apps, a browser with mock websites, profiles, and a Lessons app that walks
 people through the workshop. First used at the Cyberswaraj workshop "Nostr, Cryptography Basics & How It Actually
 Works" (Sunday 29 Nov 2026, 12:00-15:30 IST, luma.com/42jg53zj).
 
@@ -14,8 +14,9 @@ No server: a static site. The only network traffic is the Nostr course's clients
 
 - Desktop with app icons, a dock/taskbar and a top bar (current profile, clock, reset).
 - Windows: open, focus, drag, resize, minimise, maximise, close. Several windows of one app where it makes sense.
-- Lessons sidebar: docked on the right, collapsible to a thin tab, never a floating window. Lesson list, step
-  content, tasks that tick themselves off when the user does the thing in the OS, quizzes, previous/next.
+- Lessons is a normal window that opens on the right. Choose a course, then follow the steps, tasks, and quizzes.
+  The desktop and dock show the tools the current lesson needs. Free Play brings back the full desktop; neither
+  switching lessons nor closing the Lessons window clears drafts or lesson progress.
 - Users, like a real OS: no built-in profiles. First start shows "Create your user" (name, username, optional
   password); after that a login screen lists the local users, with "Create another user". Each user has their own
   home folder, GPG keyring, mailbox and wallet. Switch user / log out from the top bar. Lessons that need two
@@ -48,12 +49,12 @@ No server: a static site. The only network traffic is the Nostr course's clients
 
 ## Courses
 
-The lessons sidebar groups lessons into courses (`src/os/courses.ts`): **Cryptography 101** (lessons 1-11 below)
+The Lessons app groups lessons into courses (`src/os/courses.ts`): **Cryptography 101** (lessons 1-11 below)
 and **Nostr 101**. The same OS, apps and users serve both.
 
 ## Lessons: Cryptography 101
 
-1. **Welcome**: how the lab works, profiles, the sidebar.
+1. **Welcome**: how the lab works, profiles, the Lessons app.
 2. **Hashing, a toy**: a tiny hash step by step. Same input, same output. Change one letter, different output.
    Collisions are easy with a toy.
 3. **SHA-256**: the same idea with far more steps (message schedule, 64 rounds). Same input, same output, every

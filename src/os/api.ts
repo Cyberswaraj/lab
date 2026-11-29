@@ -10,7 +10,7 @@ import {
   useUsers,
   validateUsername,
 } from "./profiles";
-import { appById, fileTypeFor } from "./registry";
+import { LESSONS_APP, appById, fileTypeFor } from "./registry";
 import { useSystem } from "./store";
 import type { AppArgs, OsApi, Path, Profile, ProfileId } from "./types";
 import { vfs } from "./vfs";
@@ -114,16 +114,21 @@ export const os: OsApi = {
       }
     }
     const id = `w${++windowSeq}`;
-    // Fit the window into the desktop area (viewport minus top bar, dock and the lessons sidebar).
+    // Fit the window into the desktop area. Leave room for Lessons if it's sitting on the right.
     const desk = document.querySelector(".desktop")?.getBoundingClientRect();
-    const deskW = desk?.width ?? window.innerWidth - 400;
+    const deskW = desk?.width ?? window.innerWidth;
     const deskH = desk?.height ?? window.innerHeight - 100;
     const want = app.defaultSize ?? { width: 760, height: 520 };
-    const width = Math.max(360, Math.min(want.width, deskW - 48));
+    const lessonWindow = appId === LESSONS_APP ? undefined : wm.windows.find((w) =>
+      w.appId === LESSONS_APP && !w.minimized && !w.maximized && !w.parked);
+    const lessonLeft = lessonWindow ? Math.min(lessonWindow.x, deskW - lessonWindow.width) : 0;
+    const slotW = lessonLeft >= 392 ? lessonLeft : deskW;
+    const width = Math.max(360, Math.min(want.width, slotW - (slotW === deskW ? 48 : 24)));
     const height = Math.max(240, Math.min(want.height, deskH - 32));
     const offset = (wm.windows.length % 6) * 28;
-    const x = Math.max(8, Math.min(Math.round((deskW - width) / 2) - 60 + offset, deskW - width - 8));
-    const y = Math.max(8, Math.min(Math.round((deskH - height) / 2) - 30 + offset, deskH - height - 8));
+    const placeRight = app.defaultPlacement === "right";
+    const x = placeRight ? deskW - width - 12 : Math.max(8, Math.min(Math.round((slotW - width) / 2) - 60 + offset, slotW - width - 8));
+    const y = placeRight ? 12 : Math.max(8, Math.min(Math.round((deskH - height) / 2) - 30 + offset, deskH - height - 8));
     wm.open({ id, appId, title: app.name, args, x, y, width, height });
     bus.emit({ type: "app:opened", app: appId, args });
     return id;

@@ -1,3 +1,4 @@
+import { builtinLessonApps } from "./builtin-lesson-apps";
 import { courseIndex } from "./courses";
 import type { AppManifest, CommandManifest, FileTypeHandler, Lesson, SiteManifest } from "./types";
 
@@ -41,6 +42,15 @@ export const lessons: Lesson[] = flat<Lesson>(import.meta.glob("../lessons/*/ind
 );
 
 export const appById = (id: string) => apps.find((a) => a.id === id);
+export const LESSONS_APP = "lessons";
+
+/** Guided workspaces pin only lesson tools. An undeclared list means no extra tools. */
+export function workspaceAppIds(mode: "courses" | "lesson" | "free", lessonIdx: number): ReadonlySet<string> | null {
+  if (mode === "free") return null;
+  const lesson = mode === "lesson" ? lessons[lessonIdx] : undefined;
+  return new Set([LESSONS_APP, ...(lesson ? lesson.apps ?? builtinLessonApps[lesson.id] ?? [] : [])]);
+}
+
 export const siteByHost = (host: string) => sites.find((s) => s.host === host);
 export const commandByName = (name: string) => commands.find((c) => c.name === name);
 export const fileTypeFor = (path: string, data: Uint8Array) => fileTypes.find((t) => t.match(path, data));
