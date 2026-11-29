@@ -8,7 +8,7 @@ import { displayUrl, HOME, parseUrl } from "./url";
 import "./browser.css";
 
 /*
- * The lab browser: opens the mock *.lab sites (src/sites/<host>/index.tsx).
+ * The lab browser: opens the mock *.swaraj sites (src/sites/<host>/index.tsx).
  * Sites get { path, navigate, download }. Plain <a href> links inside a site also work: http(s)/relative links
  * navigate in this window, magnet: links open the Torrents app.
  */
@@ -117,7 +117,7 @@ function BrowserApp({ args, setTitle, windowId }: AppProps) {
       const path = os.fs.uniqueName(dir, safe);
       os.fs.write(path, data);
       const size = typeof data === "string" ? new TextEncoder().encode(data).length : data.length;
-      const host = parsed.kind === "lab" ? parsed.host : "unknown.lab";
+      const host = parsed.kind === "lab" ? parsed.host : "unknown.swaraj";
       const fullUrl = url ? (parseUrl(url, parsed.kind === "lab" ? parsed : undefined) as { href?: string }).href ?? url : `http://${host}/${encodeURIComponent(safe)}`;
       const saved = path.split("/").pop()!;
       useDownloads.getState().add(os.profile().id, { id: `${Date.now()}-${Math.random()}`, name: saved, path, url: fullUrl, size, at: Date.now() });
@@ -207,7 +207,7 @@ function BrowserApp({ args, setTitle, windowId }: AppProps) {
               onChange={(e) => setEditing(e.target.value)}
               onBlur={() => setEditing(null)}
               onKeyDown={(e) => e.key === "Escape" && (setEditing(null), e.currentTarget.blur())}
-              placeholder="Type a .lab address, e.g. pigeon.lab"
+              placeholder="Type a .swaraj address, e.g. pigeon.swaraj"
             />
           )}
         </form>
@@ -336,17 +336,17 @@ function DownloadsPanel({ items, onClose }: { items: DownloadItem[]; onClose(): 
 const formatBytes = (n: number) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`);
 
 function NotFound({ parsed, go }: { parsed: ReturnType<typeof parseUrl>; go(url: string): void }) {
-  const known = sites.filter((s) => s.host !== "start.lab").sort((a, b) => (a.bookmark?.order ?? 99) - (b.bookmark?.order ?? 99));
+  const known = sites.filter((s) => s.host !== "start.swaraj").sort((a, b) => (a.bookmark?.order ?? 99) - (b.bookmark?.order ?? 99));
   const outside = parsed.kind === "outside";
   return (
     <div className="browser-error">
       <div className="browser-error-card">
         <div className="browser-error-glyph">{Icon.globe}</div>
-        <h1>{outside ? "This browser only opens .lab sites" : "No site at this address"}</h1>
+        <h1>{outside ? "This browser only opens .swaraj sites" : "No site at this address"}</h1>
         {outside ? (
           <p>
             The lab has no internet. <code>{parsed.input}</code> is a real-world address, so it can't open here. Everything
-            in the workshop lives on pretend websites that end in <code>.lab</code>.
+            in the workshop lives on pretend websites that end in <code>.swaraj</code>.
           </p>
         ) : (
           <p>

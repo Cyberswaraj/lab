@@ -122,17 +122,18 @@ const lesson: Lesson = {
             signs its <code>SHA256SUMS</code> file with the <strong>Pigeon Release Signing Key</strong>.
           </p>
           <p>
-            Download the developer’s public key from <code>pigeon.lab</code> (or find it on <code>keys.lab</code>), along with{" "}
+            Download the developer’s public key from <code>pigeon.swaraj</code> (or find it on <code>keys.swaraj</code>), along with{" "}
             <code>SHA256SUMS.asc</code>, the signature file.
           </p>
-          <OpenApp app="browser" args={{ url: "http://pigeon.lab/download#verify" }}>
-            Open pigeon.lab
+          <OpenApp app="browser" args={{ url: "http://pigeon.swaraj/download#verify" }}>
+            Open pigeon.swaraj
           </OpenApp>
           <p>Import the key into your keyring:</p>
           <CommandBlock>cd ~/Downloads</CommandBlock>
           <CommandBlock>{`gpg --import ${KEYFILE}`}</CommandBlock>
           <p>The key’s fingerprint should be:</p>
           <Hash value={PIGEON_KEY_FINGERPRINT} group={4} copy={false} label="Pigeon Release Signing Key" />
+          <p>If you have files from an older key, move them out of Downloads before downloading the current key and signature.</p>
           <Callout title="Why compare fingerprints?">
             Anyone can make a key called “Pigeon”. Real projects print the fingerprint in many places (their site, talks,
             social media) so you can check you got the right one.
@@ -180,11 +181,11 @@ const lesson: Lesson = {
       body: () => (
         <>
           <p>
-            fastmirror.lab copied Pigeon’s real signature next to its own edited checksums. Download{" "}
+            fastmirror.swaraj copied Pigeon’s real signature next to its own edited checksums. Download{" "}
             <code>{mirrorFiles.sums.name}</code> and <code>{mirrorFiles.sig.name}</code> from the mirror and verify:
           </p>
-          <OpenApp app="browser" args={{ url: "http://fastmirror.lab/" }}>
-            Open fastmirror.lab
+          <OpenApp app="browser" args={{ url: "http://fastmirror.swaraj/" }}>
+            Open fastmirror.swaraj
           </OpenApp>
           <CommandBlock>{`gpg --verify ${mirrorFiles.sig.name} ${mirrorFiles.sums.name}`}</CommandBlock>
           <p>

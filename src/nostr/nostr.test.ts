@@ -14,11 +14,11 @@ describe("nip19", () => {
   });
 
   it("round-trips nprofile with relay hints", () => {
-    const s = nprofileEncode(PUB, ["wss://r.x.com", "wss://djbas.sadkb.com"]);
+    const s = nprofileEncode(PUB, ["wss://r.swaraj", "wss://relay-two.swaraj"]);
     expect(s).toBe(
-      "nprofile1qqsrhuxx8l9ex335q7he0f09aej04zpazpl0ne2cgukyawd24mayt8gpp4mhxue69uhhytnc9e3k7mgpz4mhxue69uhkg6nzv9ejuumpv34kytnrdaksjlyr9p",
+      "nprofile1qqsrhuxx8l9ex335q7he0f09aej04zpazpl0ne2cgukyawd24mayt8gppemhxue69uhhytnnwashyct2qyt8wumn8ghj7un9d3shjtt5wahjuumhv9exz6sje9pgf",
     );
-    expect(nip19Decode(s)).toEqual({ type: "nprofile", hex: PUB, relays: ["wss://r.x.com", "wss://djbas.sadkb.com"] });
+    expect(nip19Decode(s)).toEqual({ type: "nprofile", hex: PUB, relays: ["wss://r.swaraj", "wss://relay-two.swaraj"] });
   });
 
   it("reads pubkeys from hex, npub, nprofile and nostr: links", () => {

@@ -1,0 +1,67 @@
+/* fastmirror.swaraj: deliberately loud and cluttered (still only theme colours). */
+.fm { --fm: var(--highlight); position: relative; min-height: 100%; background: var(--surface); font-size: 0.9rem; }
+.fm button { cursor: pointer; }
+.fm-ticker { overflow: hidden; white-space: nowrap; background: var(--fm); color: var(--on-tone); font-family: var(--mono); font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0; }
+.fm-ticker span { display: inline-block; padding-left: 100%; animation: fm-tick 22s linear infinite; }
+@keyframes fm-tick { to { transform: translateX(-100%); } }
+
+.fm-head { display: flex; align-items: center; gap: 1rem; padding: 0.7rem 1.25rem; background: var(--surface-3); border-bottom: 3px solid var(--accent); }
+.fm-logo { display: flex; align-items: center; gap: 0.25rem; color: var(--fm); text-decoration: none; font-size: 1.45rem; font-weight: 700; font-style: italic; letter-spacing: -0.03em; }
+.fm-logo b { color: var(--text); }
+.fm-search { flex: 1; display: flex; max-width: 26rem; }
+.fm-search input { flex: 1; min-width: 0; padding: 0.4rem 0.6rem; background: var(--text); color: var(--inset); border: 0; border-radius: 2px 0 0 2px; }
+.fm-search button { padding: 0 0.8rem; background: var(--fm); color: var(--on-tone); border: 0; font-weight: 700; border-radius: 0 2px 2px 0; }
+
+.fm-ad-btn { position: relative; border: 0; border-radius: 4px; background: var(--ok); color: var(--on-tone); font-weight: 800; letter-spacing: 0.02em; box-shadow: 0 3px 0 color-mix(in srgb, var(--ok) 55%, black); }
+.fm-ad-btn:hover { filter: brightness(1.08); }
+.fm-head-ad { margin-left: auto; padding: 0.5rem 0.9rem; animation: fm-pulse 1.4s ease-in-out infinite; }
+@keyframes fm-pulse { 50% { transform: scale(1.05); } }
+.fm-big { display: block; width: 100%; padding: 1rem; margin: 1rem 0; font-size: 1.15rem; }
+.fm-alt { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-hover-fill); }
+.fm-ad-tag { position: absolute; top: 2px; right: 4px; font-size: 0.55rem; font-weight: 400; opacity: 0.7; letter-spacing: 0; }
+
+.fm-body { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 1.25rem; padding: 1rem 1.25rem 2rem; }
+.fm-crumbs { margin: 0 0 0.75rem; color: var(--text-faint); font-size: 0.75rem; }
+.fm-app { display: flex; gap: 0.9rem; align-items: center; }
+.fm-app-icon { flex: none; width: 3.5rem; height: 3.5rem; display: grid; place-items: center; font-size: 2rem; background: var(--surface-3); border-radius: 12px; }
+.fm-app h1 { margin: 0; font-size: 1.3rem; line-height: 1.2; }
+.fm-stars { margin: 0.3rem 0 0; color: var(--fm); }
+.fm-stars span { color: var(--text-muted); }
+.fm-safe { color: var(--ok) !important; font-weight: 700; }
+
+.fm-box { padding: 1rem 1.1rem; margin: 0.5rem 0; background: var(--surface-2); border: 1px dashed var(--line-strong); }
+.fm-box h2 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+.fm-box p { margin: 0 0 0.6rem; color: var(--text-muted); }
+.fm-facts { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 1rem; margin: 0 0 0.9rem; font-size: 0.82rem; }
+.fm-facts dt { color: var(--text-faint); }
+.fm-facts dd { margin: 0; }
+.fm-wait { font-family: var(--mono); color: var(--fm) !important; }
+.fm-real { background: none; border: 0; padding: 0; color: var(--fm); text-decoration: underline; font-size: 0.85rem; text-align: left; }
+.fm-files { list-style: none; padding: 0; margin: 0 0 0.6rem; display: grid; gap: 0.3rem; }
+.fm-files li { display: flex; gap: 0.75rem; align-items: center; }
+.fm-files code { font-family: var(--mono); font-size: 0.82rem; }
+.fm-files button { background: none; border: 0; padding: 0; color: var(--fm); text-decoration: underline; font-size: 0.82rem; }
+.fm-pre { margin: 0; padding: 0.6rem; background: var(--inset); font-family: var(--mono); font-size: 0.72rem; overflow-x: auto; }
+.fm-disclaimer { color: var(--text-faint); font-size: 0.7rem; margin-top: 1.5rem; }
+
+.fm-side { display: grid; align-content: start; gap: 0.75rem; }
+.fm-banner { position: relative; display: grid; gap: 0.25rem; padding: 0.9rem; text-align: left; border: 0; border-radius: 4px; }
+.fm-banner strong { font-size: 1.05rem; line-height: 1.15; }
+.fm-banner em { font-style: normal; font-weight: 700; margin-top: 0.3rem; }
+.fm-banner-0 { background: var(--accent); color: var(--on-accent); }
+.fm-banner-1 { background: var(--fm); color: var(--on-tone); }
+.fm-banner-2 { background: var(--surface-3); color: var(--text); border: 2px solid var(--ok); }
+.fm-top { padding: 0.75rem; background: var(--surface-2); }
+.fm-top h3 { margin: 0 0 0.4rem; font-size: 0.9rem; }
+.fm-top ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.2rem; }
+.fm-top button { background: none; border: 0; padding: 0; color: var(--fm); font-size: 0.82rem; text-align: left; }
+
+.fm-popup-wrap { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgb(0 0 0 / 0.55); }
+.fm-popup { width: min(24rem, 90%); padding: 1.4rem; background: var(--text); color: var(--inset); border-radius: 6px; text-align: center; box-shadow: var(--shadow); }
+.fm-popup-msg { margin: 0 0 0.8rem; font-size: 1.1rem; font-weight: 700; }
+.fm-popup-note { margin: 0 0 1rem; font-size: 0.85rem; opacity: 0.8; }
+.fm-popup button { padding: 0.45rem 1.2rem; background: var(--inset); color: var(--text); border: 0; border-radius: var(--radius-sm); }
+
+@container (max-width: 760px) {
+  .fm-body { grid-template-columns: 1fr; }
+}

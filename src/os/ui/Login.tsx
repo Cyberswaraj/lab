@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { login, os, useProfiles, useSession } from "../api";
 import { AVATAR_COLOURS, hasPassword, suggestUsername, useUsers, validateUsername } from "../profiles";
+import { labMailAddress } from "../mail-address";
 import type { Profile } from "../types";
 import { Avatar, Button, Field, Icon, Input } from "./kit";
 import { ThemeToggle } from "./ThemeToggle";
@@ -54,7 +55,7 @@ export function CreateUserForm({
         <Avatar profile={{ name: name || "?", colour }} size={56} />
         <div>
           <div className="login-form-preview-name">{name.trim() || "Your name"}</div>
-          <div className="login-form-preview-email">{effectiveUsername || "username"}@swaraj.lab</div>
+          <div className="login-form-preview-email">{labMailAddress(effectiveUsername || "username")}</div>
         </div>
       </div>
       <Field label="Name" error={tried && nameError}>
@@ -227,7 +228,7 @@ export function LoginScreen() {
                 <Icon.shield /> Cryptography 101 exercises stay in this browser. The websites are simulated, but the cryptography is real.
               </li>
               <li>
-                <Icon.sparkle /> Nostr 101 clients send your signed actions to the real relays you select.
+                <Icon.sparkle /> Nostr 101 can use lab-hosted relays. If you add a real relay, it can receive and store your signed actions.
               </li>
             </ul>
           </div>

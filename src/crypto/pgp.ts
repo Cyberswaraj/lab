@@ -3,11 +3,12 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { bus } from "../os/bus";
 import { idbStorage } from "../os/persist";
+import { matchesLabMailUserId } from "../os/mail-address";
 import { useSystem } from "../os/store";
 import type { Path, ProfileId } from "../os/types";
 
 /*
- * Real OpenPGP (openpgp.js), with one keyring per lab profile and a shared mock key server (keys.lab).
+ * Real OpenPGP (openpgp.js), with one keyring per lab profile and a shared mock key server (keys.swaraj).
  * Output is compatible with GnuPG: keys are ECC curve25519, messages SEIPDv1 (no AEAD).
  * Used by the terminal's `gpg`, the Mail app and the key server site. Nothing here touches the network.
  */
@@ -15,7 +16,7 @@ import type { Path, ProfileId } from "../os/types";
 export interface StoredKey {
   fingerprint: string; // upper-case hex, 40 chars
   keyId: string; // last 16 hex chars
-  userId: string; // "Alice <alice@swaraj.lab>"
+  userId: string; // "Alice <alice@mail.swaraj>"
   created: number;
   publicArmored: string;
   privateArmored?: string; // present only for our own keys
@@ -23,7 +24,7 @@ export interface StoredKey {
 
 interface KeyringState {
   rings: Partial<Record<ProfileId, StoredKey[]>>;
-  /** Public keys published to the mock key server (keys.lab), by fingerprint. */
+  /** Public keys published to the mock key server (keys.swaraj), by fingerprint. */
   keyserver: Record<string, StoredKey>;
   put(profile: ProfileId, key: StoredKey): void;
   remove(profile: ProfileId, fingerprint: string): void;
@@ -88,7 +89,8 @@ export const pgp = {
     return ring(profile).filter(
       (k) =>
         (!opts.secret || k.privateArmored) &&
-        (k.userId.toLowerCase().includes(query.toLowerCase()) || (q.length >= 8 && k.fingerprint.toLowerCase().endsWith(q))),
+        (k.userId.toLowerCase().includes(query.toLowerCase()) || matchesLabMailUserId(k.userId, query)
+          || (q.length >= 8 && k.fingerprint.toLowerCase().endsWith(q))),
     );
   },
 
@@ -124,7 +126,7 @@ export const pgp = {
     return secret ? key.privateArmored! : key.publicArmored;
   },
 
-  /** Publish to keys.lab. Emits {type:"custom", name:"keyserver:published", data:{fingerprint,userId}}. */
+  /** Publish to keys.swaraj. Emits {type:"custom", name:"keyserver:published", data:{fingerprint,userId}}. */
   publish(key: StoredKey) {
     useKeyring.getState().publish(key);
     bus.emit({ type: "custom", name: "keyserver:published", data: { fingerprint: key.fingerprint, userId: key.userId } });

@@ -36,7 +36,7 @@ const lesson: Lesson = {
             second one something like “Bob”. Then log back in as yourself.
           </p>
           <p>
-            Every user gets an address: <code>username@swaraj.lab</code>. All of them share one mail server, run by the lab.
+            Every user gets an address: <code>username@mail.swaraj</code>. All of them share one mail server, run by the lab.
           </p>
         </>
       ),
@@ -59,7 +59,7 @@ const lesson: Lesson = {
             user. Leave <strong>Encrypt</strong> and <strong>Sign</strong> off. The recipient becomes your partner for the rest of the lesson.
           </p>
           <p>
-            Open your message under <strong>mail.swaraj.lab</strong>, or click <strong>What the server sees</strong> on your sent copy.
+            Open your message under <strong>mail.swaraj</strong>, or click <strong>What the server sees</strong> on your sent copy.
             That is the server's copy: it can read every word.
           </p>
           <p>
@@ -94,8 +94,8 @@ const lesson: Lesson = {
             </li>
           </ol>
           <p>
-            The public key goes to the key server <code>keys.lab</code>, so anyone can find it. Switch back to your first
-            user and make a key pair there too. Existing keys count; if Mail offers <strong>Publish to keys.lab</strong>, use it.
+            The public key goes to the key server <code>keys.swaraj</code>, so anyone can find it. Switch back to your first
+            user and make a key pair there too. Existing keys count; if Mail offers <strong>Publish to keys.swaraj</strong>, use it.
           </p>
         </>
       ),
@@ -122,11 +122,11 @@ const lesson: Lesson = {
             As your first user, write a new mail to the second user and turn <strong>Encrypt</strong> on.
           </p>
           <p>
-            Mail encrypts with the <em>receiver's public key</em>. If you don't have it yet, choose <strong>Get it from keys.lab</strong>.
+            Mail encrypts with the <em>receiver's public key</em>. If you don't have it yet, choose <strong>Get it from keys.swaraj</strong>.
             Then send.
           </p>
           <p>
-            Open your new message under <strong>mail.swaraj.lab</strong>. The server now stores a block of <code>-----BEGIN PGP MESSAGE-----</code>{" "}
+            Open your new message under <strong>mail.swaraj</strong>. The server now stores a block of <code>-----BEGIN PGP MESSAGE-----</code>{" "}
             gibberish. It still sees who wrote to whom and when, but not what.
           </p>
         </>

@@ -472,7 +472,7 @@ export function InspectorApp(_: AppProps) {
           onChange={(t) => setI({ tab: t })}
         />
         <ToolbarSpacer />
-        <span className="inspector-muted">Talks NIP-01 to real relays</span>
+        <span className="inspector-muted">Talks NIP-01 to your relays</span>
       </Toolbar>
       <div className="inspector-body">
         <aside className="inspector-side">

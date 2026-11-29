@@ -23,6 +23,7 @@ export function recordConfirmedFollow(profile: string, evidence: FollowEvidence 
 
 // Keep a session-only receipt for views that were already open when the follow was published.
 const followReads = new Map<string, { list: Pick<NostrEvent, "id" | "pubkey" | "created_at">; clients: Set<string> }>();
+const canonicalClient = (client: string) => client === "flock.lab" ? "flock.swaraj" : client;
 
 export function recordFollowRead(profile: string, client: string, list: NostrEvent) {
   const previous = followReads.get(profile);
@@ -43,7 +44,7 @@ export function hasCrossClientFollowRead(profile: string, owner: string | undefi
   const confirmed = useNostrLessonEvidence.getState().confirmedFollows[profile];
   const read = followReads.get(profile);
   return !!confirmed?.eventId && !!read && confirmed.owner === owner && read.list.pubkey === owner &&
-    confirmed.eventId === read.list.id && [...read.clients].some((client) => client !== confirmed.client);
+    confirmed.eventId === read.list.id && [...read.clients].some((client) => canonicalClient(client) !== canonicalClient(confirmed.client));
 }
 
 export function recordExerciseRelays(profile: string, current: string[], added: string[]) {

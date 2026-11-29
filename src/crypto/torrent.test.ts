@@ -51,7 +51,7 @@ describe(".torrent", () => {
       name: "a.txt",
       files: [{ path: ["a.txt"], data: enc.encode("hello") }],
       pieceLength: 16384,
-      announce: "http://tracker.seedhaven.lab/announce",
+      announce: "http://tracker.seedhaven.swaraj/announce",
       creationDate: 0,
     });
     expect(meta.infoHash).toBe("de3edc1dfa1958affac1dbdc8f34d4d6dac43f00");
@@ -100,9 +100,9 @@ describe("magnet links", () => {
   const hash = "de3edc1dfa1958affac1dbdc8f34d4d6dac43f00";
 
   it("builds and parses back", () => {
-    const uri = buildMagnet({ infoHash: hash, name: "Freedom Tech Handbook", trackers: ["http://t.lab/a?x=1"], length: 5 });
-    expect(uri).toBe(`magnet:?xt=urn:btih:${hash}&dn=Freedom%20Tech%20Handbook&xl=5&tr=http%3A%2F%2Ft.lab%2Fa%3Fx%3D1`);
-    expect(parseMagnet(uri)).toEqual({ infoHash: hash, name: "Freedom Tech Handbook", trackers: ["http://t.lab/a?x=1"], length: 5 });
+    const uri = buildMagnet({ infoHash: hash, name: "Freedom Tech Handbook", trackers: ["http://t.swaraj/a?x=1"], length: 5 });
+    expect(uri).toBe(`magnet:?xt=urn:btih:${hash}&dn=Freedom%20Tech%20Handbook&xl=5&tr=http%3A%2F%2Ft.swaraj%2Fa%3Fx%3D1`);
+    expect(parseMagnet(uri)).toEqual({ infoHash: hash, name: "Freedom Tech Handbook", trackers: ["http://t.swaraj/a?x=1"], length: 5 });
   });
 
   it("accepts upper-case hex and base32 info hashes", () => {

@@ -1,0 +1,50 @@
+.mesh-lab {
+  height: 100%;
+  overflow: auto;
+  container-type: inline-size;
+  padding: clamp(12px, 2.4vw, 22px);
+  background: var(--surface);
+}
+.mesh-header, .mesh-controls, .mesh-message-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mesh-header, .mesh-message-head { justify-content: space-between; }
+.mesh-header h2 { margin: 3px 0 0; font-size: 24px; line-height: 1.1; }
+.mesh-kicker { margin: 0; color: var(--text-muted); font: 10px var(--mono); text-transform: uppercase; letter-spacing: .09em; }
+.mesh-topology { margin: 14px 0 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--inset); }
+.mesh-map { display: block; width: 100%; max-height: 230px; }
+.mesh-map text { text-anchor: middle; fill: var(--text-muted); font: 13px var(--mono); }
+.mesh-node text { fill: var(--text); font: 600 17px var(--sans); }
+.mesh-node circle, .mesh-node path { fill: var(--inset); stroke-width: 2px; stroke: var(--highlight); }
+.mesh-node.is-transport path { stroke: var(--text-muted); }
+.mesh-link line { stroke: var(--line-strong); stroke-width: 2px; }
+.mesh-link.is-route line { stroke: var(--ok); stroke-width: 4px; }
+.mesh-link.is-route text { fill: var(--ok); }
+.mesh-link.is-down line { stroke: var(--bad); stroke-dasharray: 4px 6px; }
+.mesh-link .mesh-break { fill: var(--bad); stroke: var(--inset); stroke-width: 6px; paint-order: stroke; font-size: 22px; }
+.mesh-topology figcaption { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--text-muted); }
+.mesh-legend-route { color: var(--ok); }
+.mesh-controls { margin-bottom: 16px; }
+.mesh-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 14px; }
+.mesh-panels section { border-top: 1px solid var(--line); padding-top: 11px; min-width: 0; }
+.mesh-panels h3 { margin: 0 0 8px; font-size: 16px; }
+.mesh-panels form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.mesh-panels form .kit-field { flex: 1 1 145px; min-width: 0; margin: 0; }
+.mesh-destination { margin: 8px 0; font-size: 13px; }
+.mesh-route-state { margin-top: 10px; padding: 8px 10px; background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 13px; }
+.mesh-route-state small { display: block; margin-top: 3px; }
+.mesh-outbox { list-style: none; margin: 10px 0 0; padding: 0; }
+.mesh-outbox li { padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.mesh-outbox li p { margin: 3px 0; font-size: 14px; }
+.mesh-message-head, .mesh-empty, .mesh-limits, .mesh-lab small { color: var(--text-muted); font-size: 12px; }
+.mesh-empty { margin: 10px 0 0; }
+.mesh-limits { margin: 14px 0 0; }
+@container (max-width: 500px) {
+  .mesh-panels { grid-template-columns: 1fr; }
+  .mesh-map text { font-size: 17px; }
+  .mesh-node text { font-size: 22px; }
+  .mesh-lab .kit-btn { min-height: 44px; }
+}

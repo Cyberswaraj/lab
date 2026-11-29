@@ -1,7 +1,11 @@
-/** Courses in the lessons sidebar, in order. Lessons name theirs with `course`; none = the first. */
+/** Courses in the Lessons app, in order. Lessons name theirs with `course`; none = the first. */
 export const courses = [
   { id: "crypto-101", title: "Cryptography 101" },
   { id: "nostr-101", title: "Nostr 101" },
+  { id: "foss-101", title: "FOSS 101" },
+  { id: "bitcoin-101", title: "Bitcoin 101" },
+  { id: "tor-101", title: "Tor & Web Privacy" },
+  { id: "mesh-101", title: "Mesh & Off-grid Messaging" },
 ] as const;
 
 export const courseOf = (lesson: { course?: string }) => lesson.course ?? courses[0].id;

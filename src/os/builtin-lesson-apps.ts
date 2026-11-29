@@ -1,0 +1,22 @@
+// The original courses predate the per-lesson `apps` manifest field. New lessons can declare it directly.
+export const builtinLessonApps: Readonly<Record<string, readonly string[]>> = {
+  "01-welcome": ["files", "texteditor"],
+  "02-toy-hash": ["hashlab"],
+  "03-sha256": ["hashlab"],
+  "04-torrents": ["browser", "files", "torrents", "fileopener"],
+  "05-checking-downloads": ["browser", "terminal"],
+  "06-symmetric-encryption": ["texteditor", "terminal", "files", "fileopener"],
+  "07-key-pairs": ["terminal", "browser"],
+  "08-encrypted-mail": ["mail", "terminal"],
+  "09-signatures": ["terminal", "texteditor", "browser"],
+  "10-seed-words": ["wallet"],
+  "11-towards-nostr": [],
+  "nostr-01-identity": [],
+  "nostr-02-relays": [],
+  "nostr-03-chirp": ["chirp"],
+  "nostr-04-flock": ["browser", "chirp"],
+  "nostr-05-under-the-hood": ["chirp", "browser"],
+  "nostr-06-filters": ["inspector"],
+  "nostr-07-command-line": ["terminal", "chirp"],
+  "nostr-08-follows": ["chirp", "browser", "terminal"],
+};

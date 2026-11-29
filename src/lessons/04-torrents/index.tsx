@@ -96,7 +96,7 @@ function PieceWidget() {
 
 /* ---------- lesson ---------- */
 
-const openSite = (path = "/") => os.openApp("browser", { url: `http://seedhaven.lab${path}` });
+const openSite = (path = "/") => os.openApp("browser", { url: `http://seedhaven.swaraj${path}` });
 
 const lesson: Lesson = {
   id: LESSON,
@@ -136,7 +136,7 @@ const lesson: Lesson = {
             <strong>SeedHaven</strong> is a website that lists torrents of free files. Open it in the Browser, pick the{" "}
             <strong>Freedom Tech Handbook</strong> and press <strong>Download .torrent</strong>.
           </p>
-          <OpenApp app="browser" args={{ url: `http://seedhaven.lab/t/${BOOK}` }}>
+          <OpenApp app="browser" args={{ url: `http://seedhaven.swaraj/t/${BOOK}` }}>
             Open SeedHaven
           </OpenApp>
           <p>
@@ -149,7 +149,7 @@ const lesson: Lesson = {
         {
           id: "visit",
           text: "Open SeedHaven in the Browser",
-          done: (e) => e.type === "browser:navigated" && e.url.includes("seedhaven.lab"),
+          done: (e) => e.type === "browser:navigated" && e.url.startsWith("http://seedhaven.swaraj/"),
         },
         {
           id: "download",
@@ -252,7 +252,7 @@ const lesson: Lesson = {
             On SeedHaven, open <strong>Swaraj Linux 1.0</strong> and press <strong>Open magnet link</strong> (or the
             magnet icon in the list).
           </p>
-          <OpenApp app="browser" args={{ url: `http://seedhaven.lab/t/${ISO}` }}>
+          <OpenApp app="browser" args={{ url: `http://seedhaven.swaraj/t/${ISO}` }}>
             Open Swaraj Linux on SeedHaven
           </OpenApp>
           <p>

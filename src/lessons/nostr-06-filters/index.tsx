@@ -9,7 +9,7 @@ const inspectorReq = (e: OsEvent, test: (f: NostrFilter) => boolean) =>
 const lesson: Lesson = {
   id: "nostr-06-filters",
   course: "nostr-101",
-  order: 6,
+  order: 7,
   title: "Filters",
   summary: "What apps ask relays for. Build filters in the Relay Inspector and watch REQ, EVENT and EOSE.",
   steps: [

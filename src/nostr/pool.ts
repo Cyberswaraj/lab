@@ -1,12 +1,13 @@
 import { create } from "zustand";
 import { verifyNostrEvent, type NostrEvent } from "../crypto/wallet";
+import { createRelaySocket, SOCKET_OPEN, type RelaySocket } from "../hosting/transport";
 import { os } from "../os/api";
 import type { NostrFilter } from "../os/types";
 import { normaliseRelay } from "./relay-address";
 
 /*
- * Real relay connections (NIP-01 over WebSocket), shared by every Nostr client in the OS. Every frame sent and
- * received goes into `useRelayLog`, so "advanced mode" in any client can show exactly what went over the wire.
+ * NIP-01 relay connections, shared by every Nostr client. Public relays use WebSocket; .swaraj uses an in-browser
+ * transport. Both feed `useRelayLog`, so advanced mode shows the actual protocol frames in either case.
  *
  *   out: ["REQ", subId, filter...]  ["EVENT", event]  ["CLOSE", subId]
  *   in:  ["EVENT", subId, event]  ["EOSE", subId]  ["OK", id, accepted, message]  ["NOTICE", msg]  ["CLOSED", subId, msg]
@@ -19,7 +20,7 @@ export interface Frame {
   t: number;
   relay: string;
   dir: "out" | "in";
-  /** Which client caused it ("chirp", "flock.lab", "inspector", "cli"), when known. */
+  /** Which client caused it ("chirp", "flock.swaraj", "inspector", "cli"), when known. */
   client?: string;
   data: unknown[];
 }
@@ -71,7 +72,7 @@ type PublishOutcome = { message: string } & (
 );
 
 class RelayConnection {
-  ws: WebSocket | null = null;
+  ws: RelaySocket | null = null;
   private subs = new Map<string, { filters: NostrFilter[]; h: SubHandlers }>();
   private pending = new Map<string, { event: NostrEvent; client: string; sent: boolean; finish(result: PublishOutcome): void }>();
   private expired = new Set<string>(); // an OK can still arrive for a timed-out send on this socket
@@ -82,9 +83,9 @@ class RelayConnection {
   private connect() {
     if (this.ws) return;
     setStatus(this.url, "connecting");
-    let ws: WebSocket;
+    let ws: RelaySocket;
     try {
-      ws = new WebSocket(this.url);
+      ws = createRelaySocket(this.url);
     } catch {
       setStatus(this.url, "error");
       this.failPending("could not connect");
@@ -127,7 +128,7 @@ class RelayConnection {
 
   private sendEvent(id: string) {
     const p = this.pending.get(id);
-    if (!p || p.sent || this.ws?.readyState !== WebSocket.OPEN) return;
+    if (!p || p.sent || this.ws?.readyState !== SOCKET_OPEN) return;
     try {
       p.sent = true;
       this.rawSend(["EVENT", p.event], p.client);
@@ -182,7 +183,7 @@ class RelayConnection {
 
   subscribe(id: string, filters: NostrFilter[], h: SubHandlers) {
     this.subs.set(id, { filters, h });
-    if (this.ws?.readyState === WebSocket.OPEN) this.rawSend(["REQ", id, ...filters], h.client);
+    if (this.ws?.readyState === SOCKET_OPEN) this.rawSend(["REQ", id, ...filters], h.client);
     else {
       log(this.url, "out", ["REQ", id, ...filters], h.client);
       this.connect(); // onopen sends the REQ; don't queue a duplicate or an already closed subscription
@@ -191,7 +192,7 @@ class RelayConnection {
 
   unsubscribe(id: string, client?: string) {
     if (!this.subs.delete(id)) return;
-    if (this.ws?.readyState === WebSocket.OPEN) this.rawSend(["CLOSE", id], client);
+    if (this.ws?.readyState === SOCKET_OPEN) this.rawSend(["CLOSE", id], client);
   }
 
   publish(ev: NostrEvent, client: string, timeoutMs: number): Promise<PublishOutcome> {

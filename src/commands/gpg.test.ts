@@ -25,7 +25,7 @@ const events: OsEvent[] = [];
 bus.on((e) => void events.push(e));
 
 function user(id: string): Profile {
-  return { id, name: id[0].toUpperCase() + id.slice(1), email: `${id}@swaraj.lab`, colour: "" };
+  return { id, name: id[0].toUpperCase() + id.slice(1), email: `${id}@mail.swaraj`, colour: "" };
 }
 
 /** Run a line as `id`, answering prompts from `answers`. Returns exit code and everything shown. */
@@ -52,14 +52,14 @@ async function sh(id: string, line: string, answers: string[] = []) {
 
 describe("gpg in the lab terminal", () => {
   it("generates a key pair interactively and lists it", async () => {
-    const r = await sh("alice", "gpg --full-generate-key", ["", "", "", "y", "Alice Example", "alice@swaraj.lab", "", "O"]);
+    const r = await sh("alice", "gpg --full-generate-key", ["", "", "", "y", "Alice Example", "alice@mail.swaraj", "", "O"]);
     expect(r.code).toBe(0);
     expect(r.out).toContain("public and secret key created and signed.");
     expect(r.out).toMatch(/pub {3}ed25519 \d{4}-\d\d-\d\d \[SC\]/);
     expect(r.out).toContain("sub   cv25519");
     const k = await sh("alice", "gpg -K");
     expect(k.out).toContain("sec   ed25519");
-    expect(k.out).toContain("[ultimate] Alice Example <alice@swaraj.lab>");
+    expect(k.out).toContain("[ultimate] Alice Example <alice@mail.swaraj>");
     expect(events.some((e) => e.type === "gpg:keygen")).toBe(true);
   }, 30000);
 
@@ -84,7 +84,7 @@ describe("gpg in the lab terminal", () => {
     expect((await sh("alice", "gpg -b note.txt")).code).toBe(0);
     const ok = await sh("alice", "gpg --verify note.txt.sig");
     expect(ok.out).toContain("assuming signed data in 'note.txt'");
-    expect(ok.out).toContain('Good signature from "Alice Example <alice@swaraj.lab>" [ultimate]');
+    expect(ok.out).toContain('Good signature from "Alice Example <alice@mail.swaraj>" [ultimate]');
     expect((await sh("alice", "gpg --clearsign note.txt")).code).toBe(0);
     expect((await sh("alice", "gpg --verify note.txt.asc")).out).toContain("Good signature");
     await sh("alice", "echo 'meet at one' > note.txt");
@@ -94,7 +94,7 @@ describe("gpg in the lab terminal", () => {
   }, 30000);
 
   it("exports, imports and encrypts to someone else's key", async () => {
-    await sh("alice", "gpg --export --armor alice@swaraj.lab > alice.asc");
+    await sh("alice", "gpg --export --armor alice@mail.swaraj > alice.asc");
     const pub = vfs.readText("/home/alice/alice.asc");
     expect(pub).toContain("-----BEGIN PGP PUBLIC KEY BLOCK-----");
     vfs.mkdir("/home/bob");
@@ -104,10 +104,10 @@ describe("gpg in the lab terminal", () => {
     expect(nokey.code).toBe(2);
     expect(nokey.out).toContain("Can't check signature: No public key");
     const imp = await sh("bob", "gpg --import alice.asc");
-    expect(imp.out).toMatch(/key [0-9A-F]{16}: public key "Alice Example <alice@swaraj.lab>" imported/);
+    expect(imp.out).toMatch(/key [0-9A-F]{16}: public key "Alice Example <alice@mail.swaraj>" imported/);
     expect(imp.out).toContain("imported: 1");
     expect((await sh("bob", "gpg -k")).out).toContain("[ unknown] Alice Example");
-    const e = await sh("bob", "gpg -e -r alice@swaraj.lab -a hi.txt", ["y"]);
+    const e = await sh("bob", "gpg -e -r alice@mail.swaraj -a hi.txt", ["y"]);
     expect(e.out).toContain("It is NOT certain that the key belongs to the person named");
     expect(e.code).toBe(0);
     vfs.write("/home/alice/hi.txt.asc", vfs.read("/home/bob/hi.txt.asc"));

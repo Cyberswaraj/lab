@@ -222,8 +222,8 @@ const lesson: Lesson = {
         <>
           <p>
             Next comes real Nostr, inside the lab: pick <strong>Nostr 101</strong> in the lessons picker (click the lesson title
-            at the top of this sidebar). Its apps talk to real relays. Afterwards, the same works with Nostr apps on your own
-            phone or laptop:
+            at the top of this sidebar). Its apps use the same protocol with lab-hosted or real relays. Afterwards, the
+            same works with Nostr apps on your own phone or laptop:
           </p>
           <ul>
             <li>An app makes your key pair for you. Back up the nsec (or the seed words) like a wallet seed.</li>

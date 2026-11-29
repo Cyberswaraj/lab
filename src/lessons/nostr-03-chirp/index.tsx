@@ -4,7 +4,7 @@ import { Callout, OpenApp } from "../../os/ui/kit";
 const lesson: Lesson = {
   id: "nostr-03-chirp",
   course: "nostr-101",
-  order: 3,
+  order: 4,
   title: "Profile and first note in Chirp",
   summary: "Set your name and bio (kind 0) and post your first note (kind 1) with the Chirp app.",
   steps: [

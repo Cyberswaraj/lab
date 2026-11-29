@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { isLabUrl } from "../../hosting/namespace";
 import { displayName, useProfileMeta } from "../../nostr/events";
 import { nip19Decode, shortNpub } from "../../nostr/nip19";
 import type { PublishResult } from "../../nostr/pool";
@@ -18,7 +19,7 @@ export function Avatar({ pubkey, size = 40 }: { pubkey: string; size?: number })
   const tone = TONES[parseInt(pubkey.slice(0, 2), 16) % TONES.length];
   const letter = (displayName(meta, "").trim()[0] ?? pubkey[0] ?? "?").toUpperCase();
   const style = { width: size, height: size, fontSize: size * 0.42 };
-  if (pic && /^https?:\/\//.test(pic) && !broken)
+  if (pic && /^https?:\/\//.test(pic) && !isLabUrl(pic) && !broken)
     return <img className="chirp-avatar" style={style} src={pic} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} />;
   return (
     <span className={`chirp-avatar is-${tone}`} style={style} aria-hidden="true">
@@ -62,7 +63,9 @@ export function Content({ text }: { text: string }) {
   for (const m of text.matchAll(TOKEN)) {
     const i = m.index ?? 0;
     if (i > last) out.push(text.slice(last, i));
-    if (m[1]) {
+    if (m[1] && isLabUrl(m[1])) {
+      out.push(m[1]); // lab-only hostnames are not native navigation targets
+    } else if (m[1]) {
       out.push(
         <a key={i} href={m[1]} target="_blank" rel="noreferrer noopener" className="chirp-link">
           {m[1].replace(/^https?:\/\//, "").slice(0, 60)}

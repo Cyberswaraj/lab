@@ -11,7 +11,7 @@ function MyIdentity() {
     <Callout tone="ok" title="You have a Nostr identity">
       <p>Your public key, as an npub:</p>
       <MyNpub />
-      <p>Chirp, flock.lab, the Relay Inspector and the terminal all use this same key pair.</p>
+      <p>Chirp, flock.swaraj, the Relay Inspector and the terminal all use this same key pair.</p>
     </Callout>
   );
 }

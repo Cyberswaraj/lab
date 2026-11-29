@@ -1,12 +1,12 @@
-import { useEffect, useState, type MouseEvent as RMouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, type MouseEvent as RMouseEvent, type ReactNode } from "react";
 import { os, useFiles, useProfile, useProfiles, useToasts } from "../api";
 import { useHydrated } from "../boot";
-import { useLessons } from "../lessons";
+import { useLessons, useLessonTaskWatcher } from "../lessons";
 import { resetLab } from "../persist";
-import { apps, appById } from "../registry";
+import { LESSONS_APP, apps, appById, workspaceAppIds } from "../registry";
 import { useSystem } from "../store";
 import { activeWindowId, useWindows } from "../windows";
-import { LessonsSidebar } from "./LessonsSidebar";
+import type { AppManifest } from "../types";
 import { Avatar, Icon, dialog, fileIcon, openMenu, type MenuItem } from "./kit";
 import { LoginScreen, Logo, openCreateUserDialog } from "./Login";
 import { OverlayLayer } from "./overlays";
@@ -15,7 +15,7 @@ import { Window } from "./Window";
 import "../../styles/kit.css";
 import "../../styles/login.css";
 
-/* The shell: top bar, desktop (icons + windows), dock, lessons sidebar, toasts. Login screen until someone logs in. */
+/* The shell: top bar, desktop (icons + windows), dock, and toasts. Login screen until someone logs in. */
 
 export function Shell() {
   const ready = useHydrated();
@@ -46,9 +46,22 @@ const selListeners = new Set<(v: string | null) => void>();
 const setDesktopSel = (v: string | null) => selListeners.forEach((l) => l(v));
 
 function Desktop() {
+  useLessonTaskWatcher();
   const windows = useWindows((s) => s.windows);
+  const mode = useLessons((s) => s.workspace);
+  const lessonIdx = useLessons((s) => s.lessonIdx);
+  const scope = useMemo(() => workspaceAppIds(mode, lessonIdx), [mode, lessonIdx]);
+  const launchers = apps.filter((a) => a.inDock !== false && (!scope || scope.has(a.id)));
   const active = activeWindowId(windows);
   const hasUnsavedDocuments = windows.some((w) => !!w.unsavedDocument);
+  useLayoutEffect(() => {
+    useWindows.getState().parkExcept(scope);
+  }, [scope]);
+  useEffect(() => {
+    const state = useLessons.getState();
+    if (state.workspace !== "free" && state.open && !useWindows.getState().windows.some((w) => w.appId === LESSONS_APP))
+      os.openApp(LESSONS_APP);
+  }, []);
   useEffect(() => {
     if (!hasUnsavedDocuments) return;
     const beforeUnload = (e: BeforeUnloadEvent) => {
@@ -64,14 +77,13 @@ function Desktop() {
       <TopBar />
       <div className="os-body">
         <main className="desktop" onPointerDown={(e) => e.target === e.currentTarget && setDesktopSel(null)}>
-          <DesktopIcons />
+          <DesktopIcons launchers={launchers} />
           {windows.map((w) => (
             <Window key={w.id} w={w} active={w.id === active} />
           ))}
         </main>
-        <LessonsSidebar />
       </div>
-      <Dock />
+      <Dock launchers={launchers} />
     </div>
   );
 }
@@ -84,7 +96,8 @@ function TopBar() {
   const windows = useWindows((s) => s.windows);
   const activeId = activeWindowId(windows);
   const activeApp = appById(windows.find((w) => w.id === activeId)?.appId ?? "");
-  const lessonsOpen = useLessons((s) => s.open);
+  const mode = useLessons((s) => s.workspace);
+  const lessonId = useLessons((s) => s.lessonId);
 
   const userMenu = (el: HTMLElement) => {
     const others = users.filter((u) => u.id !== profile.id);
@@ -143,13 +156,18 @@ function TopBar() {
       <span className="topbar-spacer" />
       <Clock />
       <ThemeToggle />
-      <button
-        className={`topbar-btn${lessonsOpen ? " is-active" : ""}`}
-        onClick={() => useLessons.getState().setOpen(!lessonsOpen)}
-        title={lessonsOpen ? "Hide lessons" : "Show lessons"}
-      >
-        <Icon.book /> Lessons
-      </button>
+      {mode === "free" ? (
+        <button className="topbar-btn" onClick={() => {
+          useLessons.getState().setWorkspace(lessonId ? "lesson" : "courses");
+          os.openApp(LESSONS_APP, { view: lessonId ? "lesson" : "courses" });
+        }}>
+          <Icon.book /> {lessonId ? "Resume lesson" : "Choose a course"}
+        </button>
+      ) : (
+        <button className="topbar-btn" onClick={() => useLessons.getState().setWorkspace("free")}>
+          Free Play
+        </button>
+      )}
       <button className="topbar-user" onClick={(e) => userMenu(e.currentTarget)} aria-label="User menu">
         <Avatar profile={profile} size={22} />
         <span>{profile.name}</span>
@@ -177,7 +195,7 @@ function Clock() {
 /* Desktop icons: Home, apps, then whatever is in ~/Desktop             */
 /* ------------------------------------------------------------------ */
 
-function DesktopIcons() {
+function DesktopIcons({ launchers }: { launchers: AppManifest[] }) {
   const [sel, setSel] = useState<string | null>(null);
   useEffect(() => {
     selListeners.add(setSel);
@@ -203,9 +221,9 @@ function DesktopIcons() {
   );
   return (
     <div className="desktop-icons">
-      {item("home", <Icon.home />, "Home", () => os.openApp("files", { path: home }))}
-      {apps.filter((a) => a.inDock !== false && a.id !== "files").map((a) => item(`app:${a.id}`, a.icon, a.name, () => os.openApp(a.id)))}
-      {deskFiles.map((e) =>
+      {launchers.some((a) => a.id === "files") && item("home", <Icon.home />, "Home", () => os.openApp("files", { path: home }))}
+      {launchers.filter((a) => a.id !== "files").map((a) => item(`app:${a.id}`, a.icon, a.name, () => os.openApp(a.id)))}
+      {launchers.some((a) => a.id === "files") && deskFiles.map((e) =>
         item(
           e.path,
           e.kind === "dir" ? <Icon.folder /> : fileIcon(e.path, e.data),
@@ -224,16 +242,17 @@ function DesktopIcons() {
 
 /* ------------------------------------------------------------------ */
 
-function Dock() {
+function Dock({ launchers }: { launchers: AppManifest[] }) {
   const windows = useWindows((s) => s.windows);
   const active = activeWindowId(windows);
+  const notParked = windows.filter((w) => !w.parked);
   return (
     <nav className="dock" aria-label="Dock">
       <div className="dock-inner">
         {apps
-          .filter((a) => a.inDock !== false)
+          .filter((a) => launchers.includes(a) || (a.inDock !== false && notParked.some((w) => w.appId === a.id)))
           .map((a) => {
-            const open = windows.filter((w) => w.appId === a.id);
+            const open = notParked.filter((w) => w.appId === a.id);
             const top = [...open].sort((x, y) => y.z - x.z)[0];
             const click = () => {
               const wm = useWindows.getState();

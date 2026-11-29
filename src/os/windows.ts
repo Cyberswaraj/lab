@@ -13,6 +13,7 @@ export interface WindowState {
   height: number;
   z: number;
   minimized: boolean;
+  parked?: boolean;
   maximized: boolean;
   unsavedDocument?: string;
 }
@@ -23,12 +24,13 @@ interface WindowsStore {
   open(w: Omit<WindowState, "z" | "minimized" | "maximized">): void;
   close(ids: readonly string[]): Promise<boolean>;
   focus(id: string): void;
+  parkExcept(appIds: ReadonlySet<string> | null): void;
   update(id: string, patch: Partial<WindowState>): void;
 }
 
 /** The focused window: highest z among the visible ones. */
 export const activeWindowId = (windows: WindowState[]) =>
-  windows.filter((w) => !w.minimized).sort((a, b) => b.z - a.z)[0]?.id;
+  windows.filter((w) => !w.minimized && !w.parked).sort((a, b) => b.z - a.z)[0]?.id;
 
 export function confirmDiscard(documents: string[]) {
   return dialog.confirm({
@@ -67,7 +69,15 @@ export const useWindows = create<WindowsStore>()((set, get) => ({
   focus: (id) =>
     set((s) => ({
       topZ: s.topZ + 1,
-      windows: s.windows.map((w) => (w.id === id ? { ...w, z: s.topZ + 1, minimized: false } : w)),
+      windows: s.windows.map((w) => (w.id === id ? { ...w, z: s.topZ + 1, minimized: false, parked: false } : w)),
     })),
+  parkExcept: (appIds) =>
+    set((s) => {
+      const windows = s.windows.map((w) => {
+        const parked = appIds !== null && !appIds.has(w.appId);
+        return parked === !!w.parked ? w : { ...w, parked };
+      });
+      return windows.some((w, i) => w !== s.windows[i]) ? { windows } : s;
+    }),
   update: (id, patch) => set((s) => ({ windows: s.windows.map((w) => (w.id === id ? { ...w, ...patch } : w)) })),
 }));

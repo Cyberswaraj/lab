@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { canonicalMailAddress, MAIL_DOMAIN } from "../../os/mail-address";
 import { idbStorage } from "../../os/persist";
 import type { Profile } from "../../os/types";
 
 /*
- * The mock mail server "mail.swaraj.lab". One store shared by every local user: like a real server it holds every
+ * The mock mail server "mail.swaraj". One store shared by every local user: like a real server it holds every
  * message exactly as it was sent (plain text, or PGP armor), and delivers by address to whichever local user owns
  * it. Unknown addresses bounce back to the sender.
  */
 
-export const MAIL_DOMAIN = "swaraj.lab";
-export const SERVER_HOST = `mail.${MAIL_DOMAIN}`;
+export { MAIL_DOMAIN };
+export const SERVER_HOST = MAIL_DOMAIN;
 export const POSTMASTER = `postmaster@${MAIL_DOMAIN}`;
 export const MAILER_DAEMON = `mailer-daemon@${MAIL_DOMAIN}`;
 
@@ -81,7 +82,7 @@ export function useMailHydrated() {
   return ok;
 }
 
-export const sameAddress = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const sameAddress = (a: string, b: string) => canonicalMailAddress(a) === canonicalMailAddress(b);
 
 export const ownerOf = (address: string, users: Profile[]) => users.find((u) => sameAddress(u.email, address));
 
@@ -123,7 +124,7 @@ export function sendMail(
 ): { delivered: boolean; mail: StoredMail } {
   const { deliver } = useMail.getState();
   const owner = ownerOf(to, users);
-  const mail = deliver({ from: from.email, fromName: from.name, to: to.trim().toLowerCase(), toName: owner?.name, subject, body, kind, signed });
+  const mail = deliver({ from: from.email, fromName: from.name, to: owner?.email ?? canonicalMailAddress(to), toName: owner?.name, subject, body, kind, signed });
   if (!owner) {
     deliver({
       from: MAILER_DAEMON,

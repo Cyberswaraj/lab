@@ -16,6 +16,8 @@ async function verify(data: string, armoredSig: string) {
 
 describe("pigeon release fixtures", () => {
   it("SHA256SUMS lists the real sha256 of the release files", () => {
+    expect(P.APK_SHA256).toBe("6553950d558bab3125d38cc5ac0ccbaff0ea9098a1e436fc20d90bf5fb5cd7ec");
+    expect(P.EXE_SHA256).toBe("c57697742e7f8056ecd46e6408981104dfb4ceeb7913139655a1971465afdfc8");
     expect(hex(P.pigeonFiles.apk.data())).toBe(P.APK_SHA256);
     expect(hex(P.pigeonFiles.exe.data())).toBe(P.EXE_SHA256);
     expect(P.SHA256SUMS).toBe(`${P.APK_SHA256}  pigeon-2.4.1.apk\n${P.EXE_SHA256}  pigeon-2.4.1-setup.exe\n`);
@@ -23,6 +25,7 @@ describe("pigeon release fixtures", () => {
   });
 
   it("the mirror's apk is different, and its own sums match its bad file", () => {
+    expect(new TextDecoder().decode(P.mirrorFiles.apk.data()).includes("http://collect.fastmirror.swaraj/c")).toBe(true);
     expect(hex(P.mirrorFiles.apk.data())).toBe(P.MIRROR_APK_SHA256);
     expect(P.MIRROR_APK_SHA256).not.toBe(P.APK_SHA256);
     expect(P.MIRROR_SHA256SUMS).toContain(`${P.MIRROR_APK_SHA256}  ${P.mirrorFiles.apk.name}`);
@@ -32,6 +35,7 @@ describe("pigeon release fixtures", () => {
     const key = await openpgp.readKey({ armoredKey: P.PIGEON_PUBLIC_KEY });
     expect(key.getFingerprint().toUpperCase()).toBe(P.PIGEON_KEY_FINGERPRINT);
     expect(key.getUserIDs()[0]).toBe(P.PIGEON_KEY_USERID);
+    expect(key.getUserIDs()[0]).toBe("Pigeon Release Signing Key <releases@pigeon.swaraj>");
     expect(key.isPrivate()).toBe(false);
   });
 

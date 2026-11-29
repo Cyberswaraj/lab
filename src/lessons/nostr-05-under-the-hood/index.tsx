@@ -13,7 +13,7 @@ import { Code, OpenApp } from "../../os/ui/kit";
 function RecentFrames() {
   const frames = useRelayLog((s) => s.frames);
   const last = frames.slice(-12).reverse();
-  if (!last.length) return <p className="nostrui-muted">No messages yet: open Chirp or flock.lab and they will show up here.</p>;
+  if (!last.length) return <p className="nostrui-muted">No messages yet: open Chirp or flock.swaraj and they will show up here.</p>;
   return (
     <div className="nostr101-frames">
       {last.map((f) => (
@@ -36,7 +36,7 @@ function SampleEvent() {
 const lesson: Lesson = {
   id: "nostr-05-under-the-hood",
   course: "nostr-101",
-  order: 5,
+  order: 6,
   title: "Under the hood",
   summary: "Turn on Advanced mode: see the raw event, recompute its id with SHA-256 and check its signature.",
   steps: [
@@ -49,11 +49,11 @@ const lesson: Lesson = {
             what comes back, and each note as raw JSON.
           </p>
           <p>
-            Turn it on in <OpenApp app="chirp">Chirp</OpenApp> or on flock.lab.
+            Turn it on in <OpenApp app="chirp">Chirp</OpenApp> or on flock.swaraj.
           </p>
         </>
       ),
-      tasks: [{ id: "adv", text: "Turn on Advanced mode in Chirp or flock.lab", done: (e) => e.type === "nostr:advanced" && e.on }],
+      tasks: [{ id: "adv", text: "Turn on Advanced mode in Chirp or flock.swaraj", done: (e) => e.type === "nostr:advanced" && e.on }],
     },
     {
       title: "An event, field by field",
@@ -78,7 +78,7 @@ const lesson: Lesson = {
               <Code>sig</Code>: a Schnorr signature of the id, made with the private key (lesson 9).
             </li>
           </ul>
-          <p>Now open the raw JSON of one of your own notes in Chirp or flock.lab.</p>
+          <p>Now open the raw JSON of one of your own notes in Chirp or flock.swaraj.</p>
         </>
       ),
       tasks: [{ id: "json", text: "Show a note's raw JSON in a client", done: (e) => e.type === "nostr:viewed" && e.what === "json" }],

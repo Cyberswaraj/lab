@@ -3,7 +3,7 @@ import * as F from "./fixtures";
 export * from "./fixtures";
 
 /*
- * Files served by pigeon.lab and fastmirror.lab. Binaries are decoded lazily (only when someone downloads them).
+ * Files served by pigeon.swaraj and fastmirror.swaraj. Binaries are decoded lazily (only when someone downloads them).
  */
 
 const fromB64 = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));

@@ -1,21 +1,22 @@
 # Cyberswaraj Lab: plan
 
 A hands-on crypto lab that runs entirely in the browser at lab.cyberswaraj.org. It looks and works like a small
-operating system: desktop, windows, apps, a browser with mock websites, profiles, and a lessons sidebar that walks
+operating system: desktop, windows, apps, a browser with mock websites, profiles, and a Lessons app that walks
 people through the workshop. First used at the Cyberswaraj workshop "Nostr, Cryptography Basics & How It Actually
 Works" (Sunday 29 Nov 2026, 12:00-15:30 IST, luma.com/42jg53zj).
 
 Everything is a mock except the cryptography: hashes, PGP keys, encryption, signatures and seed phrases are real
 (computed in the browser), so what people see matches what `sha256sum` and `gpg` would give on their own machine.
-No server: a static site. The only network traffic is the Nostr course's clients talking to real relays (see
-"Nostr 101" below); everything in Cryptography 101 stays offline.
+No server: a static site. Cryptography 101 stays offline. Nostr 101 can use simulated relays; connecting to a real
+relay is opt-in (see "Nostr 101" below).
 
 ## The OS
 
 - Desktop with app icons, a dock/taskbar and a top bar (current profile, clock, reset).
 - Windows: open, focus, drag, resize, minimise, maximise, close. Several windows of one app where it makes sense.
-- Lessons sidebar: docked on the right, collapsible to a thin tab, never a floating window. Lesson list, step
-  content, tasks that tick themselves off when the user does the thing in the OS, quizzes, previous/next.
+- Lessons is a normal window that opens on the right. Choose a course, then follow the steps, tasks, and quizzes.
+  The desktop and dock show the tools the current lesson needs. Free Play brings back the full desktop; neither
+  switching lessons nor closing the Lessons window clears drafts or lesson progress.
 - Users, like a real OS: no built-in profiles. First start shows "Create your user" (name, username, optional
   password); after that a login screen lists the local users, with "Create another user". Each user has their own
   home folder, GPG keyring, mailbox and wallet. Switch user / log out from the top bar. Lessons that need two
@@ -40,20 +41,23 @@ No server: a static site. The only network traffic is the Nostr course's clients
 
 | Host | Site |
 |---|---|
-| `start.lab` | Start page with the bookmarks. |
-| `seedhaven.lab` | Torrent listing site: `.torrent` files and magnet links for free/public files. |
-| `pigeon.lab` | "Pigeon Messenger" release page: `.apk` and `.exe`, `SHA256SUMS`, `SHA256SUMS.asc`, developer's public key. |
-| `fastmirror.lab` | Third-party mirror of Pigeon whose files were tampered with (hash and signature checks fail). |
-| `keys.lab` | Key server: look up and download public keys of the lab profiles and the Pigeon developer. |
+| `start.swaraj` | Start page with the bookmarks. |
+| `seedhaven.swaraj` | Torrent listing site: `.torrent` files and magnet links for free/public files. |
+| `pigeon.swaraj` | "Pigeon Messenger" release page: `.apk` and `.exe`, `SHA256SUMS`, `SHA256SUMS.asc`, developer's public key. |
+| `fastmirror.swaraj` | Third-party mirror of Pigeon whose files were tampered with (hash and signature checks fail). |
+| `keys.swaraj` | Key server: look up and download public keys of the lab profiles and the Pigeon developer. |
+| `flock.swaraj` | Web Nostr client; uses the same identity and relay list as the desktop and CLI clients. |
+
+Local mail uses `username@mail.swaraj`. The `.swaraj` sites, mail and tracker are simulated, not public services.
 
 ## Courses
 
-The lessons sidebar groups lessons into courses (`src/os/courses.ts`): **Cryptography 101** (lessons 1-11 below)
+The Lessons app groups lessons into courses (`src/os/courses.ts`): **Cryptography 101** (lessons 1-11 below)
 and **Nostr 101**. The same OS, apps and users serve both.
 
 ## Lessons: Cryptography 101
 
-1. **Welcome**: how the lab works, profiles, the sidebar.
+1. **Welcome**: how the lab works, profiles, the Lessons app.
 2. **Hashing, a toy**: a tiny hash step by step. Same input, same output. Change one letter, different output.
    Collisions are easy with a toy.
 3. **SHA-256**: the same idea with far more steps (message schedule, 64 rounds). Same input, same output, every
@@ -78,10 +82,9 @@ and **Nostr 101**. The same OS, apps and users serve both.
 
 ## Nostr 101
 
-Real Nostr inside the OS: several clients that connect to **real relays**. For workshops the presenter runs a few
-temporary relays (`*.relay.cyberswaraj.org`, the defaults in `src/nostr/config.ts`); anyone can point the clients
-at their own relays instead. The point: one identity (key pair) and one set of data, shown differently by
-different apps (native app, web app, command line), with the protocol visible underneath.
+Real Nostr signing and protocol inside the OS. Use a lab-hosted `.swaraj` relay for the exercises, or opt in to a
+real relay by adding its WebSocket URL. There are no public defaults. The point: one identity (key pair) and one set
+of data, shown differently by different apps (native app, web app, command line), with the protocol visible underneath.
 
 Every lab user has one Nostr identity and one relay list, shared by all clients (`src/nostr/identity.ts`):
 created fresh, imported from an nsec, or derived from the wallet's 12 words (NIP-06, links back to lesson 10).
@@ -89,16 +92,16 @@ created fresh, imported from an nsec, or derived from the wallet's 12 words (NIP
 | Client | Kind | What it shows |
 |---|---|---|
 | Chirp | native app | Twitter-like: home feed of people you follow, global feed of your relays, profiles, post, reply, like, repost, follow. Advanced mode: the filters it sends, each note's raw JSON with id/signature check, live relay messages. |
-| flock.lab | web app (in the lab browser) | The same people and notes laid out differently (profile pages and threads, its own look). Advanced mode like Chirp. |
+| flock.swaraj | web app (in the lab browser) | The same people and notes laid out differently (profile pages and threads, its own look). Advanced mode like Chirp. |
 | Relay Inspector | developer app | Pick relays, build a filter (kinds, authors, tags, since/until, limit) or write it as JSON, watch REQ/EVENT/EOSE/CLOSE/OK frames, check any event's id and signature, sign and send a raw event. |
 | `nostr` | terminal command | nak-style: `nostr whoami`, `nostr req -k 1 -a <npub> -l 5`, `nostr post "hi"`, `nostr profile <npub>`, `nostr relays`, prints JSON. |
 
 Lessons (course `nostr-101`):
 
 1. **Your Nostr identity**: create or import a key pair (or derive it from your seed words); npub vs nsec.
-2. **Relays**: what a relay is; your relay list; connect to the workshop relays (or your own).
+2. **Relays**: what a relay is; your relay list; connect to a lab-hosted relay (or a real relay you choose).
 3. **Profile and first note in Chirp**: set a name and bio (kind 0), post a note (kind 1); it is on the relays.
-4. **Same data, another client**: open flock.lab in the browser; your profile and notes are already there.
+4. **Same data, another client**: open flock.swaraj in the browser; your profile and notes are already there.
 5. **Under the hood**: advanced mode; the event JSON; recompute the id (SHA-256), verify the signature.
 6. **Filters**: what clients ask relays for; build filters in the Relay Inspector; REQ, EVENT, EOSE.
 7. **From the command line**: the same data with `nostr req`, posting with `nostr post`.

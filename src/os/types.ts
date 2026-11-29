@@ -10,7 +10,7 @@ export type ProfileId = string;
 export interface Profile {
   id: ProfileId;
   name: string; // display name, "Alice"
-  email: string; // `${id}@swaraj.lab`
+  email: string; // `${id}@mail.swaraj`
   colour: string; // avatar colour
 }
 
@@ -94,7 +94,7 @@ export type OsEvent =
   | { type: "wallet:restored"; fingerprint: string }
   | { type: "wallet:signed"; address: string }
   | { type: "lesson:step"; lesson: string; step: number }
-  /* Nostr (course nostr-101). `client` is who did it: "chirp", "flock.lab", "inspector" or "cli". */
+  /* Nostr (course nostr-101). `client` is who did it: "chirp", "flock.swaraj", "inspector" or "cli". */
   | { type: "nostr:identity"; npub: string; source: "generated" | "imported" | "seed" }
   | { type: "nostr:relays"; relays: string[]; added: string[] } // the user's relay list changed
   | { type: "nostr:published"; client: string; kind: number; id: string; pubkey: string; relays: string[]; accepted: number; acceptedRelays: string[] }
@@ -150,6 +150,8 @@ export interface AppManifest {
   icon: ReactNode; // inline SVG, 24x24 viewBox, currentColor
   component: ComponentType<AppProps>;
   defaultSize?: { width: number; height: number };
+  /** Initial placement only; the window can still be moved, resized or maximised. */
+  defaultPlacement?: "right";
   /** Only one window; opening again focuses it (and passes new args via props). */
   singleInstance?: boolean;
   /** Show in dock and on the desktop (default true). */
@@ -187,13 +189,13 @@ export interface FileTypeHandler {
 export interface SiteProps {
   /** Path part of the URL including query, e.g. "/downloads?os=android". */
   path: string;
-  navigate(url: string): void; // absolute "http://host.lab/x" or relative "/x"
+  navigate(url: string): void; // absolute "http://host.swaraj/x" or relative "/x"
   /** Save bytes into ~/Downloads (unique name), returns the saved path. Emits download:completed. */
   download(name: string, data: Uint8Array | string, url?: string): Path;
 }
 
 export interface SiteManifest {
-  host: string; // "seedhaven.lab"
+  host: string; // "seedhaven.swaraj"
   title: string;
   favicon?: ReactNode;
   component: ComponentType<SiteProps>;
@@ -245,7 +247,7 @@ export interface LessonQuiz {
 
 export interface LessonStep {
   title: string;
-  body: ComponentType; // rendered in the sidebar; may embed widgets
+  body: ComponentType; // rendered in the Lessons app; may embed widgets
   tasks?: LessonTask[];
   quiz?: LessonQuiz;
 }
@@ -257,6 +259,8 @@ export interface Lesson {
   order: number; // 4, within the course
   title: string; // "Torrents"
   summary: string;
+  /** App IDs pinned on the desktop and dock in this lesson (Lessons is always available). */
+  apps?: string[];
   steps: LessonStep[];
 }
 

@@ -41,7 +41,9 @@ function RecoveryCheck() {
 
 const lesson: Lesson = {
   id: "10-seed-words",
-  order: 10,
+  course: "bitcoin-101",
+  order: 1,
+  apps: ["wallet"],
   title: "Seed words",
   summary: "12 words that are a private key: create a wallet, see its keys, restore it elsewhere, sign.",
   steps: [
@@ -68,8 +70,8 @@ const lesson: Lesson = {
             down on paper, in order, then pass the quick check.
           </p>
           <p>
-            This wallet is real Bitcoin math, but it has no network and holds nothing. In real life, the words are the money:
-            never photograph them or type them into a website.
+            This wallet uses real Bitcoin key math, but the lab can only send simulated coins. Never enter a real seed here.
+            In real life, keep your seed offline and private.
           </p>
         </>
       ),
@@ -134,7 +136,7 @@ const lesson: Lesson = {
           </p>
           <p className="wallet-muted">
             Scheme: ECDSA on the secp256k1 curve, in Bitcoin's “signed message” format. Nostr uses the same curve with Schnorr
-            signatures, which is next.
+            signatures. Next, use the wallet to send a payment on the lab chain.
           </p>
         </>
       ),

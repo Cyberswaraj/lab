@@ -5,14 +5,19 @@ import type { Opened } from "../apps/mail/keys";
 import { ownerOf, sameAddress, useMail, type StoredMail } from "../apps/mail/store";
 import { useWallet } from "../apps/wallet/store";
 import { bus } from "./bus";
+import { courseOf } from "./courses";
 import { idbStorage } from "./persist";
 import { listProfiles } from "./profiles";
 import { lessons } from "./registry";
 import { useSystem } from "./store";
 import type { Profile, ProfileId } from "./types";
 
+export type WorkspaceMode = "courses" | "lesson" | "free";
+
 interface LessonProgress {
   lessonIdx: number;
+  lessonId?: string; // stable if a course or lesson is inserted before this one
+  workspace: WorkspaceMode;
   stepIdx: number;
   doneTasks: Record<string, true>; // `${lessonId}/${stepIdx}/${taskId}`
   quizAnswers: Record<string, number>; // `${lessonId}/${stepIdx}` -> chosen option
@@ -22,7 +27,7 @@ interface LessonProgress {
 
 interface SavedLessons {
   byProfile: Record<ProfileId, LessonProgress>;
-  open: boolean; // browser-wide sidebar preference
+  open: boolean; // legacy browser-wide auto-open preference
 }
 
 /** Active profile's progress, projected from the persisted per-profile records. */
@@ -32,14 +37,32 @@ interface LessonState extends SavedLessons, LessonProgress {
   prev(): void;
   markTask(key: string): void;
   answer(key: string, option: number): void;
-  setOpen(open: boolean): void;
+  setWorkspace(workspace: WorkspaceMode): void;
 }
 
 const freshProgress = (): LessonProgress => ({
-  lessonIdx: 0, stepIdx: 0, doneTasks: {}, quizAnswers: {}, mailExercise: undefined, walletRecovery: undefined,
+  lessonIdx: 0, lessonId: undefined, workspace: "courses", stepIdx: 0, doneTasks: {}, quizAnswers: {}, mailExercise: undefined, walletRecovery: undefined,
 });
-const progressFor = ({ byProfile }: SavedLessons, id: ProfileId) =>
-  id && Object.hasOwn(byProfile, id) ? { ...freshProgress(), ...byProfile[id] } : freshProgress();
+// Version 2 originally stored positions in this exact order, before courses moved or inserted lessons.
+const legacyV2Order = [
+  "01-welcome", "02-toy-hash", "03-sha256", "04-torrents", "05-checking-downloads",
+  "06-symmetric-encryption", "07-key-pairs", "08-encrypted-mail", "09-signatures",
+  "10-seed-words", "11-towards-nostr", "nostr-01-identity", "nostr-02-relays",
+  "nostr-03-chirp", "nostr-04-flock", "nostr-05-under-the-hood", "nostr-06-filters",
+  "nostr-07-command-line", "nostr-08-follows",
+];
+
+function progressFor({ byProfile, open }: SavedLessons, id: ProfileId): LessonProgress {
+  const saved = id && Object.hasOwn(byProfile, id) ? byProfile[id] : undefined;
+  if (!saved) return freshProgress();
+  const stableIndex = saved.lessonId ? lessons.findIndex((l) => l.id === saved.lessonId) : -1;
+  const lessonIdx = stableIndex >= 0 ? stableIndex : saved.lessonIdx;
+  return {
+    ...freshProgress(), ...saved, lessonIdx,
+    lessonId: saved.lessonId || !saved.workspace ? lessons[lessonIdx]?.id : undefined,
+    workspace: saved.workspace ?? (open === false ? "free" : "lesson"),
+  };
+}
 
 function updateProgress(profile: ProfileId, patch: (p: LessonProgress) => Partial<LessonProgress>) {
   useLessons.setState((s) => {
@@ -52,7 +75,7 @@ function updateProgress(profile: ProfileId, patch: (p: LessonProgress) => Partia
 
 export const useLessons = create<LessonState>()(
   persist(
-    (set, get) => {
+    (_set, get) => {
       const update = (patch: (p: LessonProgress) => Partial<LessonProgress>) => {
         const profile = useSystem.getState().profile;
         if (!profile) return false;
@@ -64,36 +87,46 @@ export const useLessons = create<LessonState>()(
         byProfile: {},
         open: true,
         go: (lessonIdx, stepIdx) => {
-          if (!update(() => ({ lessonIdx, stepIdx }))) return;
           const l = lessons[lessonIdx];
-          if (l) bus.emit({ type: "lesson:step", lesson: l.id, step: stepIdx });
+          if (!l?.steps[stepIdx]) return;
+          if (update((p) => ({ lessonIdx, lessonId: l.id, stepIdx, workspace: p.workspace === "courses" ? "lesson" : p.workspace })))
+            bus.emit({ type: "lesson:step", lesson: l.id, step: stepIdx });
         },
         next: () => {
           const { lessonIdx, stepIdx, go } = get();
           const l = lessons[lessonIdx];
           if (!l) return;
           if (stepIdx + 1 < l.steps.length) go(lessonIdx, stepIdx + 1);
-          else if (lessonIdx + 1 < lessons.length) go(lessonIdx + 1, 0);
+          else if (lessons[lessonIdx + 1] && courseOf(lessons[lessonIdx + 1]) === courseOf(l)) go(lessonIdx + 1, 0);
         },
         prev: () => {
           const { lessonIdx, stepIdx, go } = get();
           if (stepIdx > 0) go(lessonIdx, stepIdx - 1);
-          else if (lessonIdx > 0) go(lessonIdx - 1, lessons[lessonIdx - 1].steps.length - 1);
+          else if (lessonIdx > 0 && courseOf(lessons[lessonIdx - 1]) === courseOf(lessons[lessonIdx]))
+            go(lessonIdx - 1, lessons[lessonIdx - 1].steps.length - 1);
         },
         markTask: (key) => update((s) => ({ doneTasks: { ...s.doneTasks, [key]: true } })),
         answer: (key, option) => update((s) => ({ quizAnswers: { ...s.quizAnswers, [key]: option } })),
-        setOpen: (open) => set({ open }),
+        setWorkspace: (workspace) => update(() => ({ workspace })),
       };
     },
     {
       name: "lab:lessons",
       storage: idbStorage(),
-      version: 2,
+      version: 3,
       partialize: ({ byProfile, open }): SavedLessons => ({ byProfile, open }),
-      // v1 combined every user's work without storing its owner. Only keep the browser-wide display preference.
-      migrate: (saved, version) => version < 2
-        ? { byProfile: {}, open: (saved as { open?: boolean } | null)?.open !== false }
-        : saved as SavedLessons,
+      migrate: (saved, version): SavedLessons => {
+        const open = (saved as Partial<SavedLessons> | null)?.open !== false;
+        // Version 1 did not store the owner of shared progress.
+        if (version < 2) return { byProfile: {}, open };
+        const profiles = (saved as Partial<SavedLessons> | null)?.byProfile ?? {};
+        const byProfile = Object.fromEntries(Object.entries(profiles).map(([id, p]) => {
+          if (p.workspace) return [id, p];
+          const lessonId = p.lessonId ?? legacyV2Order[p.lessonIdx];
+          return [id, { ...p, lessonId, workspace: open && lessonId ? "lesson" : open ? "courses" : "free" }];
+        }));
+        return { byProfile, open };
+      },
       merge: (saved, current) => {
         const persisted = saved as Partial<SavedLessons> | undefined;
         const next = { ...current, byProfile: persisted?.byProfile ?? current.byProfile, open: persisted?.open ?? current.open };
