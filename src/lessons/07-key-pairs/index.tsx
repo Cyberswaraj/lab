@@ -186,21 +186,21 @@ const lesson: Lesson = {
       ],
     },
     {
-      title: "Publish it on keys.lab",
+      title: "Publish it on keys.swaraj",
       body: () => (
         <>
           <p>
             A <strong>key server</strong> is a public phone book of keys. Open the{" "}
-            <OpenApp app="browser" args={{ url: "http://keys.lab" }}>
-              Browser at keys.lab
+            <OpenApp app="browser" args={{ url: "http://keys.swaraj" }}>
+              Browser at keys.swaraj
             </OpenApp>{" "}
             and publish your key: use the “Publish” button for your key, or paste the contents of <code>mykey.asc</code>.
           </p>
-          <p>Then search for your email on keys.lab and check the fingerprint matches the one in your terminal.</p>
+          <p>Then search for your email on keys.swaraj and check the fingerprint matches the one in your terminal.</p>
         </>
       ),
       tasks: [
-        { id: "visit", text: "Open keys.lab", done: (e) => e.type === "browser:navigated" && e.url.includes("keys.lab") },
+        { id: "visit", text: "Open keys.swaraj", done: (e) => e.type === "browser:navigated" && e.url.startsWith("http://keys.swaraj/") },
         { id: "publish", text: "Publish your public key", done: (e) => e.type === "custom" && e.name === "keyserver:published" },
       ],
     },
@@ -209,7 +209,7 @@ const lesson: Lesson = {
       body: () => (
         <>
           <p>
-            On keys.lab, download the <strong>Pigeon Messenger release key</strong> (you will need it later to check
+            On keys.swaraj, download the <strong>Pigeon Messenger release key</strong> (you will need it later to check
             downloads). It lands in your Downloads folder. Then import it:
           </p>
           <CommandBlock>cd ~/Downloads</CommandBlock>

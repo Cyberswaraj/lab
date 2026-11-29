@@ -1,4 +1,4 @@
-/* keys.lab: a plain, utilitarian key server (amber accent). */
+/* keys.swaraj: a plain, utilitarian key server (amber accent). */
 .keys { min-height: 100%; background: var(--bg); color: var(--text); }
 .keys code, .keys pre { font-family: var(--mono); }
 .keys-muted { color: var(--text-muted); font-size: 0.9rem; }

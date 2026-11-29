@@ -9,7 +9,7 @@ import { CopyButton } from "../../os/ui/kit";
 import { Face, FollowButton, Loading, Name, PersonCard, Post, Thread, noteHref, profileHref } from "./components";
 import { CLIENT, buildThread, parentOf, rootOf, useFlock, useFollowList, useMyFollows, useProfiles, useSub } from "./data";
 
-/* The pages of flock.lab: People (/), Latest (/latest), profile (/p/<npub>), thread (/e/<note>), search, settings. */
+/* The pages of flock.swaraj: People (/), Latest (/latest), profile (/p/<npub>), thread (/e/<note>), search, settings. */
 
 const byNewest = (a: NostrEvent, b: NostrEvent) => b.created_at - a.created_at;
 const uniq = <T,>(xs: T[]) => [...new Set(xs)];

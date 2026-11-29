@@ -73,7 +73,7 @@ const lesson: Lesson = {
         { id: "verify", text: "Verify an event with nostr verify", done: (e) => e.type === "nostr:verified" && e.client === "cli" && e.ok },
       ],
       quiz: {
-        question: "The terminal, Chirp and flock.lab all show your note. Why?",
+        question: "The terminal, Chirp and flock.swaraj all show your note. Why?",
         options: ["They read the same events from the relays", "They share one database inside the lab", "The terminal copies notes into the apps"],
         answer: 0,
         explain: "Three clients, one identity, one set of events on the relays. The client is only how you look at them.",

@@ -1,4 +1,4 @@
-/* pigeon.lab: a calm product site. Brand colour = --ok (mint) so it reads as a different company from the lab. */
+/* pigeon.swaraj: a calm product site. Brand colour = --ok (mint) so it reads as a different company from the lab. */
 .pigeon { --pg: var(--ok); --pg-soft: color-mix(in srgb, var(--ok) 14%, transparent); min-height: 100%; display: flex; flex-direction: column; background: radial-gradient(ellipse 60% 50% at 85% 0%, var(--pg-soft), transparent 70%), var(--bg); }
 .pigeon code, .pigeon pre { font-family: var(--mono); }
 

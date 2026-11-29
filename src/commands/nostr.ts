@@ -11,7 +11,7 @@ import { ext, info, styled } from "./lib/io";
 import { ArgError, buildFilter, parseArgs, parseSets, parseTag, pubkeyArg, relayArg, REQ_SPEC } from "./lib/nostr-args";
 
 /*
- * `nostr`: a small nak-style Nostr client for the lab terminal. Same identity and relay list as Chirp, flock.lab
+ * `nostr`: a small nak-style Nostr client for the lab terminal. Same identity and relay list as Chirp, flock.swaraj
  * and the Relay Inspector (src/nostr/identity.ts); every relay message shows up in their advanced views too.
  * Events go to stdout as JSON lines (one per line, pipeable); status lines go to the screen only.
  */
@@ -442,7 +442,7 @@ export async function runNostr(args: string[], io: CommandIO): Promise<number> {
     case "-h":
     case "--help":
       io.println(USAGE);
-      info(io, "hint: start with nostr whoami. Your keys and relays are the same ones Chirp, flock.lab and the Relay Inspector use.");
+      info(io, "hint: start with nostr whoami. Your keys and relays are the same ones Chirp, flock.swaraj and the Relay Inspector use.");
       return 0;
     case "key":
     case "keys":

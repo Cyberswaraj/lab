@@ -1,12 +1,9 @@
-import { DEFAULT_RELAYS } from "../../nostr/config";
 import { myKeys, myRelays } from "../../nostr/identity";
 import { hasCrossClientFollowRead, recordExerciseRelays, useNostrLessonEvidence } from "../../nostr/lesson-evidence";
 import { RelayEditor } from "../../nostr/ui";
 import { os } from "../../os/api";
 import type { Lesson } from "../../os/types";
 import { Callout, CommandBlock, OpenApp } from "../../os/ui/kit";
-
-const isNew = (url: string) => !DEFAULT_RELAYS.includes(url);
 
 const lesson: Lesson = {
   id: "nostr-08-follows",
@@ -21,7 +18,7 @@ const lesson: Lesson = {
         <>
           <p>
             Ask your neighbour for their npub, or find someone in the Global feed, and follow them in{" "}
-            <OpenApp app="chirp">Chirp</OpenApp>, on flock.lab, or with:
+            <OpenApp app="chirp">Chirp</OpenApp>, on flock.swaraj, or with:
           </p>
           <CommandBlock>nostr follow npub1…</CommandBlock>
           <p>
@@ -37,7 +34,7 @@ const lesson: Lesson = {
       body: () => (
         <>
           <p>
-            Now look at your follow list in a <em>different</em> client: People or your own profile on flock.lab, Chirp's
+            Now look at your follow list in a <em>different</em> client: People or your own profile on flock.swaraj, Chirp's
             Home feed, or:
           </p>
           <CommandBlock>nostr follows</CommandBlock>
@@ -72,7 +69,7 @@ const lesson: Lesson = {
         <>
           <p>
             People don't all use the same relays. If your friend writes only to a relay you don't read, you won't see their
-            notes. Add a public relay to your list:
+            notes. Keep your current relay and add another one to your list:
           </p>
           <RelayEditor />
           <p>
@@ -86,14 +83,14 @@ const lesson: Lesson = {
         </>
       ),
       tasks: [
-        { id: "add", text: "Add a relay that isn't a workshop relay", done: (e) => e.type === "nostr:relays" && e.added.some(isNew) },
+        { id: "add", text: "Add another relay", done: (e) => e.type === "nostr:relays" && e.relays.length > 1 && e.added.length > 0 },
         {
           id: "copy",
           text: "Publish your profile or follow list to it",
           done: (e) => {
             // The lesson watcher only calls this while this step is active and still needs a publish.
             if (e.type === "nostr:relays") {
-              recordExerciseRelays(os.profile().id, e.relays, e.added.filter(isNew));
+              recordExerciseRelays(os.profile().id, e.relays, e.relays.length > 1 ? e.added : []);
               return false;
             }
             if (e.type !== "nostr:published" || (e.kind !== 0 && e.kind !== 3) || e.pubkey !== myKeys()?.pubkeyHex) return false;
@@ -112,7 +109,7 @@ const lesson: Lesson = {
           <ul>
             <li>A key pair is your identity. Make one in a real app and back up the nsec like seed words.</li>
             <li>Keep the nsec in a signer app or browser extension; give apps your npub, not your nsec.</li>
-            <li>The workshop relays are switched off soon. Use public relays, or run your own: anyone can.</li>
+            <li>Lab-hosted relays stay in this browser. Outside the lab you can use public relays, or run your own.</li>
             <li>Pick any app you like. Your profile, notes and follows come with you.</li>
           </ul>
         </>

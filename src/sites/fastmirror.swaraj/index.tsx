@@ -4,7 +4,7 @@ import type { SiteManifest, SiteProps } from "../../os/types";
 import "./fastmirror.css";
 
 /*
- * fastmirror.lab: an ad-heavy third-party download mirror. Its Pigeon apk has been tampered with, and it serves
+ * fastmirror.swaraj: an ad-heavy third-party download mirror. Its Pigeon apk has been tampered with, and it serves
  * its own SHA256SUMS.txt that matches the bad file (so a hash check against the mirror's own list says OK).
  * Its SHA256SUMS.txt.asc is the developer's real signature copied over, so `gpg --verify` says BAD signature.
  */
@@ -162,7 +162,7 @@ function FastMirror({ download }: SiteProps) {
 }
 
 const site: SiteManifest = {
-  host: "fastmirror.lab",
+  host: "fastmirror.swaraj",
   title: "FastMirror – Free APK Downloads",
   favicon: (
     <span style={{ color: "var(--highlight)", display: "grid" }}>

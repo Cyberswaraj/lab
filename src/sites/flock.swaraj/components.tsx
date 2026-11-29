@@ -7,7 +7,7 @@ import { EventJson } from "../../nostr/ui";
 import { os } from "../../os/api";
 import { CLIENT, countReplies, useFlock, useMyFollows, type ThreadNode } from "./data";
 
-/* Building blocks of flock.lab: avatars, names, note text, posts, nested threads, person cards, compose. */
+/* Building blocks of flock.swaraj: avatars, names, note text, posts, nested threads, person cards, compose. */
 
 export const profileHref = (pubkey: string) => `/p/${npubEncode(pubkey)}`;
 export const noteHref = (id: string) => `/e/${noteEncode(id)}`;

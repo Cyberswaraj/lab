@@ -5,7 +5,6 @@ import { newNostrKeys, nostrKeysFromMnemonic, nostrKeysFromSecret, signNostrEven
 import { os, useProfile } from "../os/api";
 import { idbStorage } from "../os/persist";
 import type { ProfileId } from "../os/types";
-import { DEFAULT_RELAYS } from "./config";
 import { nip19Decode } from "./nip19";
 import { normaliseRelay, parseRelayAddress } from "./relay-address";
 
@@ -34,6 +33,10 @@ interface NostrState {
   setRelays(user: ProfileId, relays: RelayEntry[]): void;
 }
 
+// Version 1 could persist these implicit defaults alongside user-added relays. Compare the
+// complete canonical URL, not the hostname or a suffix: other paths/ports are separate relays.
+const RETIRED_DEFAULTS = new Set(["wss://abc.relay.cyberswaraj.org", "wss://xyz.relay.cyberswaraj.org"]);
+
 export const useNostr = create<NostrState>()(
   persist(
     (set) => ({
@@ -51,7 +54,15 @@ export const useNostr = create<NostrState>()(
     {
       name: "lab:nostr",
       storage: idbStorage(),
-      version: 1,
+      version: 2,
+      migrate: (persisted, version) => {
+        const state = persisted as NostrState;
+        if (version !== 1) return state;
+        const relays = Object.fromEntries(Object.entries(state.relays).map(([profile, entries]) => [
+          profile, entries.filter(({ url }) => !RETIRED_DEFAULTS.has(parseRelayAddress(url) ?? "")),
+        ]));
+        return { ...state, relays };
+      },
       partialize: (s) => ({ identities: s.identities, relays: s.relays }) as NostrState,
     },
   ),
@@ -69,9 +80,8 @@ function canonicalRelays(entries: RelayEntry[], parse: (input: string) => string
 }
 
 function restoredRelays(saved: RelayEntry[] | undefined): RelayEntry[] {
-  if (!saved) return DEFAULT_RELAYS.map((url) => ({ url, read: true, write: true }));
   // Older versions stored malformed URLs. Ignore them rather than connecting to them or blocking edits.
-  return canonicalRelays(saved, parseRelayAddress);
+  return canonicalRelays(saved ?? [], parseRelayAddress);
 }
 
 /* ---------------- non-React accessors (commands, handlers) ---------------- */

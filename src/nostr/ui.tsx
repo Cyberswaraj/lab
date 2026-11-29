@@ -13,7 +13,7 @@ import { useRelayLog, type Frame } from "./pool";
 import "./ui.css";
 
 /*
- * Building blocks shared by the Nostr clients (Chirp, flock.lab, Relay Inspector): identity setup, relay list,
+ * Building blocks shared by the Nostr clients (Chirp, flock.swaraj, Relay Inspector): identity setup, relay list,
  * raw event JSON with id/signature checks, and the live frame log. Same identity and relays in every client.
  */
 
@@ -125,7 +125,7 @@ export function RelayEditor() {
         </tbody>
       </table>
       <div className="nostrui-row">
-        <Input mono placeholder="wss://relay.example.com" value={url} aria-invalid={!!error} onChange={(e) => { setUrl(e.target.value); setError(""); }} onKeyDown={(e) => e.key === "Enter" && add(url)} />
+        <Input mono placeholder="Relay WebSocket URL" value={url} aria-invalid={!!error} onChange={(e) => { setUrl(e.target.value); setError(""); }} onKeyDown={(e) => e.key === "Enter" && add(url)} />
         <Button onClick={() => add(url)}>Add relay</Button>
       </div>
       {error && <p role="alert">{error}</p>}

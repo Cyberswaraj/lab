@@ -40,7 +40,7 @@ export function publishMyKey(user: Profile, key: StoredKey) {
   os.emit({ type: "custom", name: "mail:key-published", data: { fingerprint: key.fingerprint, profile: user.id } });
 }
 
-/** Copy a public key from keys.lab into my keyring. */
+/** Copy a public key from keys.swaraj into my keyring. */
 export async function fetchFromServer(user: Profile, key: StoredKey): Promise<StoredKey> {
   const [imported] = await pgp.importArmored(key.publicArmored, user.id);
   os.emit({ type: "custom", name: "mail:key-fetched", data: { fingerprint: key.fingerprint, userId: key.userId } });

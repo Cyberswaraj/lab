@@ -2,38 +2,38 @@ import { myKeys } from "../../nostr/identity";
 import type { Lesson } from "../../os/types";
 import { OpenApp } from "../../os/ui/kit";
 
-const FLOCK = "http://flock.lab/";
+const FLOCK = "http://flock.swaraj/";
 
 const lesson: Lesson = {
   id: "nostr-04-flock",
   course: "nostr-101",
   order: 4,
   title: "Same data, another client",
-  summary: "Open flock.lab in the browser: your profile and notes are already there.",
+  summary: "Open flock.swaraj in the browser: your profile and notes are already there.",
   steps: [
     {
-      title: "Open flock.lab",
+      title: "Open flock.swaraj",
       body: () => (
         <>
           <p>
-            <strong>flock.lab</strong> is a different Nostr app: a website, made by different people, with its own look. Open
+            <strong>flock.swaraj</strong> is a different Nostr app: a website, made by different people, with its own look. Open
             it in the <OpenApp app="browser" args={{ url: FLOCK }}>Browser</OpenApp>.
           </p>
           <p>You never signed up there. Will it know you?</p>
         </>
       ),
-      tasks: [{ id: "visit", text: "Open flock.lab in the Browser", done: (e) => e.type === "browser:navigated" && e.url.includes("flock.lab") }],
+      tasks: [{ id: "visit", text: "Open flock.swaraj in the Browser", done: (e) => e.type === "browser:navigated" && e.url.startsWith(FLOCK) }],
     },
     {
       title: "Find yourself",
       body: () => (
         <>
           <p>
-            Open your own profile page on flock.lab. Your name, bio and the note from Chirp are there, and so are the other
+            Open your own profile page on flock.swaraj. Your name, bio and the note from Chirp are there, and so are the other
             people in the room.
           </p>
           <p>
-            Nothing was copied from Chirp to flock.lab. Both asked the <em>same relays</em> for events signed by{" "}
+            Nothing was copied from Chirp to flock.swaraj. Both asked the <em>same relays</em> for events signed by{" "}
             <em>your key</em>, and each shows them its own way. (In the lab both apps share your key pair; in real life you
             would log in to the second app with your key or a signer.)
           </p>
@@ -42,8 +42,8 @@ const lesson: Lesson = {
       tasks: [
         {
           id: "me",
-          text: "Open your own profile on flock.lab",
-          done: (e) => e.type === "nostr:viewed" && e.client === "flock.lab" && e.what === "profile" && e.mine,
+          text: "Open your own profile on flock.swaraj",
+          done: (e) => e.type === "nostr:viewed" && e.client === "flock.swaraj" && e.what === "profile" && e.mine,
         },
       ],
     },
@@ -52,7 +52,7 @@ const lesson: Lesson = {
       body: () => (
         <>
           <p>
-            Post a note (or reply in a thread) on flock.lab. Then switch to <OpenApp app="chirp">Chirp</OpenApp>: the note
+            Post a note (or reply in a thread) on flock.swaraj. Then switch to <OpenApp app="chirp">Chirp</OpenApp>: the note
             shows up there too.
           </p>
           <p>
@@ -64,8 +64,8 @@ const lesson: Lesson = {
       tasks: [
         {
           id: "post",
-          text: "Post a note or reply from flock.lab",
-          done: (e) => e.type === "nostr:published" && e.client === "flock.lab" && e.kind === 1 && e.accepted > 0,
+          text: "Post a note or reply from flock.swaraj",
+          done: (e) => e.type === "nostr:published" && e.client === "flock.swaraj" && e.kind === 1 && e.accepted > 0,
         },
         {
           id: "chirp",
@@ -74,7 +74,7 @@ const lesson: Lesson = {
         },
       ],
       quiz: {
-        question: "Why did flock.lab show your profile without any sign-up?",
+        question: "Why did flock.swaraj show your profile without any sign-up?",
         options: ["Chirp shared your login with it", "Both apps are made by the same company", "It read your events from the relays"],
         answer: 2,
         explain: "Apps on Nostr are just different windows onto the same signed events on relays.",

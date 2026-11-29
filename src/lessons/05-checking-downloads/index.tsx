@@ -28,7 +28,7 @@ function HashCompare() {
       </label>
       <label>
         <small>Hash the developer published</small>
-        <input className="kit-input kit-mono" value={b} onChange={(e) => setB(e.target.value)} placeholder="paste from pigeon.lab" spellCheck={false} style={{ width: "100%" }} />
+        <input className="kit-input kit-mono" value={b} onChange={(e) => setB(e.target.value)} placeholder="paste from pigeon.swaraj" spellCheck={false} style={{ width: "100%" }} />
       </label>
       {x.length === 64 && y.length === 64 && (
         <>
@@ -63,7 +63,7 @@ const lesson: Lesson = {
             Same hash: same file, to the last bit. Different hash: something changed.
           </p>
           <p>
-            Our example is <strong>Pigeon</strong>, a pretend messenger app. Its official site is <code>pigeon.lab</code>.
+            Our example is <strong>Pigeon</strong>, a pretend messenger app. Its official site is <code>pigeon.swaraj</code>.
           </p>
         </>
       ),
@@ -79,8 +79,8 @@ const lesson: Lesson = {
       body: () => (
         <>
           <p>Open the Browser and go to Pigeon’s official download page.</p>
-          <OpenApp app="browser" args={{ url: "http://pigeon.lab/download" }}>
-            Open pigeon.lab/download
+          <OpenApp app="browser" args={{ url: "http://pigeon.swaraj/download" }}>
+            Open pigeon.swaraj/download
           </OpenApp>
           <p>
             Download the <strong>Android app</strong> (<code>{APK}</code>) and the <strong>SHA256SUMS</strong> file. Both go
@@ -92,7 +92,7 @@ const lesson: Lesson = {
         </>
       ),
       tasks: [
-        { id: "apk", text: <>Download <code>{APK}</code> from pigeon.lab</>, done: downloaded(APK) },
+        { id: "apk", text: <>Download <code>{APK}</code> from pigeon.swaraj</>, done: downloaded(APK) },
         { id: "sums", text: <>Download <code>SHA256SUMS</code></>, done: downloaded("SHA256SUMS") },
       ],
     },
@@ -105,7 +105,7 @@ const lesson: Lesson = {
           <CommandBlock>cd ~/Downloads</CommandBlock>
           <p>Now compute the SHA-256 hash of the app:</p>
           <CommandBlock>{`sha256sum ${APK}`}</CommandBlock>
-          <p>Compare it with the hash printed on pigeon.lab. It should be exactly this:</p>
+          <p>Compare it with the hash printed on pigeon.swaraj. It should be exactly this:</p>
           <Hash value={APK_SHA256} label="Published by Pigeon" />
           <p>Comparing 64 characters by eye is tiring. Paste both here and let the lab compare:</p>
           <HashCompare />
@@ -138,15 +138,15 @@ const lesson: Lesson = {
       body: () => (
         <>
           <p>
-            Search engines often show download mirrors above the real site. Visit <code>fastmirror.lab</code> and download
+            Search engines often show download mirrors above the real site. Visit <code>fastmirror.swaraj</code> and download
             Pigeon from there. Careful: some of the big buttons are ads, not the download.
           </p>
-          <OpenApp app="browser" args={{ url: "http://fastmirror.lab/" }}>
-            Open fastmirror.lab
+          <OpenApp app="browser" args={{ url: "http://fastmirror.swaraj/" }}>
+            Open fastmirror.swaraj
           </OpenApp>
           <p>Then hash the file you got:</p>
           <CommandBlock>{`sha256sum ${MIRROR_APK}`}</CommandBlock>
-          <p>Compare it with the official hash from pigeon.lab:</p>
+          <p>Compare it with the official hash from pigeon.swaraj:</p>
           <Hash value={MIRROR_APK_SHA256} compare={APK_SHA256} label="The mirror's file" copy={false} />
           <Hash value={APK_SHA256} label="Published by Pigeon" copy={false} />
           <Verdict ok={false} detail="Not one group in common. Even a one-bit change gives a completely different hash.">
@@ -155,7 +155,7 @@ const lesson: Lesson = {
         </>
       ),
       tasks: [
-        { id: "mirror-apk", text: <>Download the app from fastmirror.lab</>, done: downloaded(MIRROR_APK) },
+        { id: "mirror-apk", text: <>Download the app from fastmirror.swaraj</>, done: downloaded(MIRROR_APK) },
         { id: "mirror-hash", text: <>Hash it with <code>sha256sum</code></>, done: hashed(MIRROR_APK) },
       ],
     },
@@ -164,7 +164,7 @@ const lesson: Lesson = {
       body: () => (
         <>
           <p>
-            The mirror also offers its own checksum file, <code>SHA256SUMS.txt</code>. Download it from fastmirror.lab and
+            The mirror also offers its own checksum file, <code>SHA256SUMS.txt</code>. Download it from fastmirror.swaraj and
             check:
           </p>
           <CommandBlock>sha256sum -c SHA256SUMS.txt</CommandBlock>

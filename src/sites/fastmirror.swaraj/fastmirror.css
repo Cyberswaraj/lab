@@ -1,4 +1,4 @@
-/* fastmirror.lab: deliberately loud and cluttered (still only theme colours). */
+/* fastmirror.swaraj: deliberately loud and cluttered (still only theme colours). */
 .fm { --fm: var(--highlight); position: relative; min-height: 100%; background: var(--surface); font-size: 0.9rem; }
 .fm button { cursor: pointer; }
 .fm-ticker { overflow: hidden; white-space: nowrap; background: var(--fm); color: var(--on-tone); font-family: var(--mono); font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0; }

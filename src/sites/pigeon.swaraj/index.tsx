@@ -13,7 +13,7 @@ import {
 import type { SiteManifest, SiteProps } from "../../os/types";
 import "./pigeon.css";
 
-/* pigeon.lab: the official release page of the (fictional) Pigeon Messenger. Real hashes, real signature. */
+/* pigeon.swaraj: the official release page of the (fictional) Pigeon Messenger. Real hashes, real signature. */
 
 export const PigeonLogo = ({ size = 24 }: { size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
@@ -232,7 +232,7 @@ function Pigeon({ path, download }: SiteProps) {
 }
 
 const site: SiteManifest = {
-  host: "pigeon.lab",
+  host: "pigeon.swaraj",
   title: "Pigeon Messenger",
   favicon: <PigeonLogo size={16} />,
   component: Pigeon,

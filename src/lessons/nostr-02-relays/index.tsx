@@ -1,7 +1,6 @@
-import { DEFAULT_RELAYS } from "../../nostr/config";
 import { RelayEditor } from "../../nostr/ui";
 import type { Lesson } from "../../os/types";
-import { Callout, Code } from "../../os/ui/kit";
+import { Callout } from "../../os/ui/kit";
 
 const lesson: Lesson = {
   id: "nostr-02-relays",
@@ -41,17 +40,11 @@ const lesson: Lesson = {
       body: () => (
         <>
           <p>
-            For this workshop the presenter runs a few temporary relays, and every new user starts with them:{" "}
-            {DEFAULT_RELAYS.map((r, i) => (
-              <span key={r}>
-                {i > 0 && ", "}
-                <Code>{r}</Code>
-              </span>
-            ))}
-            . They are switched off after the workshop. Later you can use any public relay, or run your own.
+            No public relay is connected automatically. Use your lab-hosted relay for the exercises, or add a relay
+            you choose. Public relays can see and keep what you send them.
           </p>
           <p>
-            This list is shared: Chirp, flock.lab, the Relay Inspector and the terminal all read and write to the same
+            This list is shared: Chirp, flock.swaraj, the Relay Inspector and the terminal all read and write to the same
             relays. <strong>Read</strong> means “fetch notes from here”, <strong>write</strong> means “send my notes here”.
           </p>
           <RelayEditor />

@@ -198,7 +198,7 @@ function Detail({ id, navigate, download }: { id: string; navigate: SiteProps["n
           <dd className="mono">{meta.infoHash.toUpperCase()}</dd>
         </dl>
         <div className="seedhaven-get">
-          <button className="seedhaven-btn" onClick={() => download(t.fileName, t.bytes, `http://seedhaven.lab/download/${item.id}.torrent`)}>
+          <button className="seedhaven-btn" onClick={() => download(t.fileName, t.bytes, `http://seedhaven.swaraj/download/${item.id}.torrent`)}>
             <DownMark /> Download .torrent
           </button>
           <button className="seedhaven-btn is-ghost" onClick={() => navigate(t.magnet)}>
@@ -261,7 +261,7 @@ function SeedHaven({ path, navigate, download }: SiteProps) {
 }
 
 const manifest: SiteManifest = {
-  host: "seedhaven.lab",
+  host: "seedhaven.swaraj",
   title: "SeedHaven",
   favicon: <SeedLogo size={16} />,
   component: SeedHaven,

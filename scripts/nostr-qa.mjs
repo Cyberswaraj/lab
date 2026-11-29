@@ -1,5 +1,5 @@
 // Local browser regression suite; run against a strict preview on 127.0.0.1:3014.
-// Optional PLAYWRIGHT_MODULE (absolute path to playwright-core) and CHROMIUM_PATH.
+// Optional QA_ORIGIN, PLAYWRIGHT_MODULE (absolute path to playwright-core) and CHROMIUM_PATH.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { pathToFileURL } from 'node:url';
@@ -70,14 +70,13 @@ async function check(name, scenario) {
     await q('.terminal-busy').waitFor({ state: 'detached', timeout: 11000 });
     return win('terminal').innerText();
   };
-  const add = async (url) => { await lesson.getByPlaceholder('wss://relay.example.com').fill(url); await button('Add relay', lesson).click(); };
+  const add = async (url) => { await lesson.getByPlaceholder('Relay WebSocket URL').fill(url); await button('Add relay', lesson).click(); };
   const ticks = async () => (await lesson.locator('.lessons-tasks li .lessons-task-text').evaluateAll((els) => els.map((e) => e.closest('li').classList.contains('is-done'))));
   const waitTicks = async (n) => { await lesson.locator('.lessons-tasks li.is-done .lessons-task-text').nth(n - 1).waitFor(); };
-  const removeDefaults = () => run('nostr relays remove wss://abc.relay.cyberswaraj.org wss://xyz.relay.cyberswaraj.org');
-  const setRelay = async (r) => { await removeDefaults(); await run(`nostr relays add ${r.url}`); };
+  const setRelay = (r) => run(`nostr relays add ${r.url}`);
   const openFlock = async (path = '') => {
     await dock('Browser'); await q('.browser-address-view').click();
-    const address = q('.browser-address input'); await address.fill('flock.lab' + path); await address.press('Enter');
+    const address = q('.browser-address input'); await address.fill('flock.swaraj' + path); await address.press('Enter');
   };
   try {
     await p.goto(app);
@@ -87,7 +86,8 @@ async function check(name, scenario) {
     await button('Free Play', q('.topbar')).click();
     await dock('Terminal');
     await run('nostr key new');
-    await scenario({ p, q, win, button, dock, close, next, pick, run, add, ticks, waitTicks, removeDefaults, setRelay, openFlock });
+    assert.match(await run('nostr relays'), /You have no relays/);
+    await scenario({ p, q, win, button, dock, close, next, pick, run, add, ticks, waitTicks, setRelay, openFlock });
     assert.deepEqual(errors, []);
     console.log(`PASS ${name}`);
   } catch (e) {
@@ -111,8 +111,8 @@ try {
     assert.deepEqual(a.latest(3)?.tags, [['p', bob], ['p', ravi]]);
     assert.match(await run('nostr follows --json'), new RegExp(ravi));
   });
-  await check('N-2 no write relay or OK true means no success text or credit', async ({ pick, run, ticks, removeDefaults }) => {
-    await pick('Follows and many relays'); await removeDefaults();
+  await check('N-2 no write relay or OK true means no success text or credit', async ({ pick, run, ticks }) => {
+    await pick('Follows and many relays');
     assert.doesNotMatch(await run(`nostr follow ${bob}`), /\nfollowing npub/);
     assert.deepEqual(await ticks(), [false]);
     const bad = await relay({ refuse: true }); await run(`nostr relays add ${bad.url}`);
@@ -130,7 +130,7 @@ try {
     await close('terminal'); await dock('Chirp');
     await win('chirp').getByText('Bob’s loopback note').waitFor(); await waitTicks(1);
   });
-  await check('N-3 own flock.lab profile passes with relay data', async ({ q, close, openFlock, next, pick, run, ticks, waitTicks, setRelay }) => {
+  await check('N-3 own flock.swaraj profile passes with relay data', async ({ q, close, openFlock, next, pick, run, ticks, waitTicks, setRelay }) => {
     const a = await relay(); await setRelay(a); await pick('Follows and many relays');
     await run(`nostr follow ${bob}`); await close('terminal'); await next();
     await openFlock('/latest'); await q('.flock-page .flock-stream').waitFor();
@@ -138,7 +138,7 @@ try {
     await q('.flock-me').click();
     await q('.flock-profile .flock-counts').getByText('1', { exact: true }).waitFor(); await waitTicks(1);
   });
-  await check('N-3 flock.lab People credits only a nonempty relay read', async ({ q, close, dock, openFlock, next, pick, run, ticks, waitTicks, setRelay }) => {
+  await check('N-3 flock.swaraj People credits only a nonempty relay read', async ({ q, close, dock, openFlock, next, pick, run, ticks, waitTicks, setRelay }) => {
     const a = await relay(); await setRelay(a); await pick('Follows and many relays');
     await close('terminal'); await next(); await openFlock();
     await q('.flock-page').getByText(/You don't follow anyone yet/).waitFor();
@@ -174,8 +174,8 @@ try {
     assert.equal(b.events(0).length, 1);
     assert.ok(b.wire.some(([d, f]) => d === 'in' && f[0] === 'OK' && f[1] === b.events(0)[0].id && f[2] === true));
   });
-  await check('N-5 send-valid and no-ACK do not count; actual tamper OK false does', async ({ win, button, close, dock, next, pick, run, ticks, waitTicks, removeDefaults }) => {
-    await removeDefaults(); await run('nostr relays add ws://127.0.0.1:1'); await close('terminal');
+  await check('N-5 send-valid and no-ACK do not count; actual tamper OK false does', async ({ win, button, close, dock, next, pick, run, ticks, waitTicks }) => {
+    await run('nostr relays add ws://127.0.0.1:1'); await close('terminal');
     await pick('Filters'); for (let i = 0; i < 3; i++) await next();
     await dock('Relay Inspector'); let ins = win('inspector');
     const begin = async () => { await ins.getByRole('tab', { name: 'Publish' }).click(); await button('Sign with my key', ins).click(); };

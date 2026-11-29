@@ -6,7 +6,7 @@ vi.mock("../os/persist", () => ({
 }));
 vi.mock("../os/api", async () => {
   const { bus } = await import("../os/bus");
-  const profile = { id: "alice", name: "Alice", email: "alice@swaraj.lab", colour: "" };
+  const profile = { id: "alice", name: "Alice", email: "alice@mail.swaraj", colour: "" };
   return { os: { emit: bus.emit, on: bus.on, profile: () => profile, notify: () => {} }, useProfile: () => profile };
 });
 
@@ -22,11 +22,11 @@ const NOW = 1_800_000_000;
 
 describe("parseArgs", () => {
   it("collects repeated value flags, bools and positionals", () => {
-    const p = parseArgs(["-k", "1", "-k", "7", "--stream", "wss://r.example", "--limit=5"], REQ_SPEC);
+    const p = parseArgs(["-k", "1", "-k", "7", "--stream", "wss://r.swaraj", "--limit=5"], REQ_SPEC);
     expect(p.opts.kind).toEqual(["1", "7"]);
     expect(p.opts.limit).toEqual(["5"]);
     expect(p.bools.has("stream")).toBe(true);
-    expect(p.positional).toEqual(["wss://r.example"]);
+    expect(p.positional).toEqual(["wss://r.swaraj"]);
   });
   it("rejects unknown flags and missing values", () => {
     expect(() => parseArgs(["--nope"], REQ_SPEC)).toThrow(ArgError);
@@ -90,7 +90,7 @@ describe("tags, sets, relays", () => {
     expect(relayArg("localhost:7783")).toBe("ws://localhost:7783");
     expect(relayArg("ws://localhost:7783")).toBe("ws://localhost:7783");
     expect(relayArg("[::1]:7783")).toBe("ws://[::1]:7783");
-    expect(relayArg("WSS://Relay.Example.org:443/nostr/?mode=lab")).toBe("wss://relay.example.org/nostr/?mode=lab");
+    expect(relayArg("WSS://Relay.Example.swaraj:443/nostr/?mode=lab")).toBe("wss://relay.example.swaraj/nostr/?mode=lab");
     for (const bad of ["not a relay", "https://x.org", "wss://", "wss:///some-path", "ws://localhost:99999", "wss://user:pass@example.org", "wss://example.org#fragment"]) {
       expect(() => relayArg(bad)).toThrow(ArgError);
     }

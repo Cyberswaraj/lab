@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { bus } from "./bus";
+import { labMailAddress } from "./mail-address";
 import {
   AVATAR_COLOURS,
   checkPassword,
@@ -79,7 +80,7 @@ export const os: OsApi = {
     const profile: Profile = {
       id,
       name: display,
-      email: `${id}@swaraj.lab`,
+      email: labMailAddress(id),
       colour: colour ?? AVATAR_COLOURS[count % AVATAR_COLOURS.length],
     };
     useUsers.getState().add({ ...profile, passwordHash: password ? hashPassword(password) : undefined, created: Date.now() });

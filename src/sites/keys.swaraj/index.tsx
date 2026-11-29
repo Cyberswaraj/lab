@@ -1,13 +1,14 @@
 import * as openpgp from "openpgp";
 import { useMemo, useState } from "react";
 import { PIGEON_KEY_CREATED, PIGEON_KEY_FINGERPRINT, PIGEON_KEY_USERID, PIGEON_PUBLIC_KEY } from "../../content/pigeon";
+import { matchesLabMailUserId } from "../../os/mail-address";
 import { formatFingerprint, pgp, useKeyring, type StoredKey } from "../../crypto/pgp";
 import { useProfile } from "../../os/api";
 import type { SiteManifest, SiteProps } from "../../os/types";
 import "./keys.css";
 
 /*
- * keys.lab: a mock OpenPGP key server. Lists the keys people published (pgp.keyserver()) plus the Pigeon release
+ * keys.swaraj: a mock OpenPGP key server. Lists the keys people published (pgp.keyserver()) plus the Pigeon release
  * key, which is always there. Search, download a key as .asc, upload (paste) a public key.
  */
 
@@ -19,7 +20,7 @@ const PIGEON: StoredKey = {
   publicArmored: PIGEON_PUBLIC_KEY,
 };
 
-/** "Alice <alice@swaraj.lab>" -> { name, email } */
+/** "Alice <alice@mail.swaraj>" -> { name, email } */
 const splitUid = (uid: string) => {
   const m = uid.match(/^(.*?)\s*<([^>]+)>\s*$/);
   return m ? { name: m[1] || m[2], email: m[2] } : { name: uid, email: "" };
@@ -34,7 +35,7 @@ export const keyFileName = (k: StoredKey) =>
 const matches = (k: StoredKey, q: string) => {
   const s = q.trim().toLowerCase().replace(/^0x/, "").replace(/\s+/g, "");
   if (!s) return true;
-  return k.userId.toLowerCase().replace(/\s+/g, "").includes(s) || k.fingerprint.toLowerCase().includes(s);
+  return k.userId.toLowerCase().replace(/\s+/g, "").includes(s) || matchesLabMailUserId(k.userId, q) || k.fingerprint.toLowerCase().includes(s);
 };
 
 const KeyGlyph = ({ size = 18 }: { size?: number }) => (
@@ -97,7 +98,7 @@ function Upload() {
     if (armored.includes("PRIVATE KEY BLOCK"))
       return setState({
         kind: "bad",
-        text: "That is a PRIVATE key. Never give it to anyone, and never upload it. Paste the PUBLIC key block (gpg --armor --export you@swaraj.lab).",
+        text: "That is a PRIVATE key. Never give it to anyone, and never upload it. Paste the PUBLIC key block (gpg --armor --export you@mail.swaraj).",
       });
     try {
       const key = await openpgp.readKey({ armoredKey: armored });
@@ -137,7 +138,7 @@ function Upload() {
           ))}
         </div>
       )}
-      <p className="keys-muted">Or paste a public key block (from <code>gpg --armor --export you@swaraj.lab</code>):</p>
+      <p className="keys-muted">Or paste a public key block (from <code>gpg --armor --export you@mail.swaraj</code>):</p>
       <textarea
         className="keys-textarea"
         value={text}
@@ -171,7 +172,7 @@ function KeyServer({ path, download }: SiteProps) {
         <div className="keys-brand">
           <KeyGlyph size={22} />
           <span>
-            keys<span className="keys-dot">.lab</span>
+            keys<span className="keys-dot">.swaraj</span>
           </span>
         </div>
         <span className="keys-muted">OpenPGP key server · {all.length} keys</span>
@@ -220,8 +221,8 @@ function KeyServer({ path, download }: SiteProps) {
 }
 
 const site: SiteManifest = {
-  host: "keys.lab",
-  title: "keys.lab – OpenPGP key server",
+  host: "keys.swaraj",
+  title: "keys.swaraj – OpenPGP key server",
   favicon: (
     <span style={{ color: "var(--highlight)", display: "grid" }}>
       <KeyGlyph size={16} />

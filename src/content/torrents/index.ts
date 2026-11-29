@@ -9,7 +9,7 @@ import { prng, prngBytes } from "./prng";
  */
 
 const enc = new TextEncoder();
-export const ANNOUNCE = "http://tracker.seedhaven.lab:6969/announce";
+export const ANNOUNCE = "http://tracker.seedhaven.swaraj:6969/announce";
 const CREATED = Date.UTC(2026, 10, 1, 6, 30) / 1000; // fixed: 1 Nov 2026
 const CREATED_BY = "SeedHaven maker 1.0";
 

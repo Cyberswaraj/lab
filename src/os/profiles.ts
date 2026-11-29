@@ -2,6 +2,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { canonicalMailAddress, labMailAddress } from "./mail-address";
 import { idbStorage } from "./persist";
 import type { Profile, ProfileId } from "./types";
 
@@ -26,7 +27,17 @@ export const useUsers = create<UsersState>()(
       users: [],
       add: (user) => set((s) => ({ users: [...s.users, user] })),
     }),
-    { name: "lab:users", storage: idbStorage(), version: 1, partialize: (s) => ({ users: s.users }) as UsersState },
+    {
+      name: "lab:users",
+      storage: idbStorage(),
+      version: 2,
+      migrate: (persisted, version) => {
+        const state = persisted as UsersState;
+        if (version !== 1) return state;
+        return { users: state.users.map((user) => ({ ...user, email: canonicalMailAddress(user.email) })) };
+      },
+      partialize: (s) => ({ users: s.users }) as UsersState,
+    },
   ),
 );
 
@@ -64,7 +75,7 @@ export const userRecord = (id: ProfileId) => useUsers.getState().users.find((u) 
 export function profileById(id: ProfileId): Profile {
   const u = userRecord(id);
   if (u) return toProfile(u);
-  return { id, name: id || "Nobody", email: `${id || "nobody"}@swaraj.lab`, colour: AVATAR_COLOURS[0] };
+  return { id, name: id || "Nobody", email: labMailAddress(id || "nobody"), colour: AVATAR_COLOURS[0] };
 }
 
 export const hasPassword = (id: ProfileId) => !!userRecord(id)?.passwordHash;

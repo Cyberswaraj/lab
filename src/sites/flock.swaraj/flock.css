@@ -1,4 +1,4 @@
-/* flock.lab: a light, paper-like Nostr web client. Its own palette (like other mock sites), scoped to .flock.
+/* flock.swaraj: a light, paper-like Nostr web client. Its own palette (like other mock sites), scoped to .flock.
    The shared variables are re-pointed inside .flock so kit controls, EventJson and FrameLog render light too. */
 .flock {
   --flock-paper: #f6f1e6;

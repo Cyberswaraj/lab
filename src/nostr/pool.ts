@@ -19,7 +19,7 @@ export interface Frame {
   t: number;
   relay: string;
   dir: "out" | "in";
-  /** Which client caused it ("chirp", "flock.lab", "inspector", "cli"), when known. */
+  /** Which client caused it ("chirp", "flock.swaraj", "inspector", "cli"), when known. */
   client?: string;
   data: unknown[];
 }

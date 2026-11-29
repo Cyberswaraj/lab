@@ -126,7 +126,7 @@ test('G-3: only Pigeon’s BAD signature on the designated mirror pair earns cre
   await lesson('Signatures');
   for (let step = 0; step < 3; step++) await next();
   await open('Terminal');
-  await button('Open pigeon.lab').click();
+  await button('Open pigeon.swaraj').click();
   for (const name of ['SHA256SUMS', 'SHA256SUMS.asc', 'pigeon-release-key.asc']) {
     await page.locator('.pigeon-small').filter({ has: text(name) }).getByRole('button', { name: 'Download' }).click();
   }
@@ -156,7 +156,7 @@ test('G-3: only Pigeon’s BAD signature on the designated mirror pair earns cre
   await run('gpg --verify SHA256SUMS.asc unrelated.txt', bad);
   assert.equal(await taskDone(task), false, 'unrelated BAD signature');
 
-  await button('Open fastmirror.lab').click();
+  await button('Open fastmirror.swaraj').click();
   for (const name of ['SHA256SUMS.txt', 'SHA256SUMS.txt.asc']) {
     await text(name).locator('..').getByRole('button', { name: 'download' }).click();
   }
@@ -188,7 +188,7 @@ async function mailFixture(t, step) {
     if (sign) await app('mail').getByRole('switch', { name: 'Sign', exact: true }).click();
     if (encrypt) {
       await app('mail').getByRole('switch', { name: 'Encrypt', exact: true }).click();
-      if (encrypt === 'fetch') await button('Get it from keys.lab').click();
+      if (encrypt === 'fetch') await button('Get it from keys.swaraj').click();
     }
     await button('Send').click();
     await app('mail').getByRole('heading', { name: subject, exact: true }).waitFor();
@@ -216,13 +216,13 @@ async function mailFixture(t, step) {
 test('G-4: plain-mail credit requires unsigned plain delivery to another local user', async t => {
   const { text, send, readAsBob, taskDone, makeKey } = await mailFixture(t, 1);
   const task = 'Send a plain mail to your second user';
-  await send('absent@swaraj.lab', 'QA bounce', 'This must bounce.');
-  await text('absent@swaraj.lab does not exist here: the server bounced it').waitFor();
+  await send('absent@mail.swaraj', 'QA bounce', 'This must bounce.');
+  await text('absent@mail.swaraj does not exist here: the server bounced it').waitFor();
   assert.equal(await taskDone(task), false, 'bounce is not delivery');
-  await send('alice@swaraj.lab', 'QA self', 'This only goes to Alice.');
+  await send('alice@mail.swaraj', 'QA self', 'This only goes to Alice.');
   assert.equal(await taskDone(task), false, 'delivery to self is not delivery to the second user');
   await makeKey();
-  await send('bob@swaraj.lab', 'QA signed near miss', 'Signed is not the requested plain mail.', { sign: true });
+  await send('bob@mail.swaraj', 'QA signed near miss', 'Signed is not the requested plain mail.', { sign: true });
   assert.equal(await taskDone(task), false, 'signed-only mail is not the requested plain mail');
   await send('BOB@swaraj.lab', 'QA delivered', 'This should arrive in Bob’s inbox.');
   assert.equal(await taskDone(task), true);
@@ -233,12 +233,12 @@ test('G-4: signed-mail credit requires delivery to another local user', async t 
   const { text, send, readAsBob, taskDone, makeKey } = await mailFixture(t, 5);
   const task = 'Send a signed mail';
   await makeKey();
-  await send('absent@swaraj.lab', 'QA signed bounce', 'This must bounce.', { sign: true });
-  await text('absent@swaraj.lab does not exist here: the server bounced it').waitFor();
+  await send('absent@mail.swaraj', 'QA signed bounce', 'This must bounce.', { sign: true });
+  await text('absent@mail.swaraj does not exist here: the server bounced it').waitFor();
   assert.equal(await taskDone(task), false, 'a signed bounce is not delivery');
-  await send('alice@swaraj.lab', 'QA signed self', 'This only goes to Alice.', { sign: true });
+  await send('alice@mail.swaraj', 'QA signed self', 'This only goes to Alice.', { sign: true });
   assert.equal(await taskDone(task), false, 'the signed reply is meant for another user');
-  await send('bob@swaraj.lab', 'QA signed delivery', 'This signed mail should reach Bob.', { sign: true });
+  await send('bob@mail.swaraj', 'QA signed delivery', 'This signed mail should reach Bob.', { sign: true });
   assert.equal(await taskDone(task), true);
   await readAsBob('QA signed delivery', 'This signed mail should reach Bob.');
 });
@@ -250,11 +250,11 @@ test('G-4: encrypted-mail credit requires encrypted delivery to another local us
   await makeKey();
   await switchUser('Alice');
   await makeKey();
-  await send('bob@swaraj.lab', 'QA unencrypted', 'Plain is not encrypted.');
+  await send('bob@mail.swaraj', 'QA unencrypted', 'Plain is not encrypted.');
   assert.equal(await taskDone(task), false);
-  await send('alice@swaraj.lab', 'QA encrypted self', 'This only goes to Alice.', { encrypt: true });
+  await send('alice@mail.swaraj', 'QA encrypted self', 'This only goes to Alice.', { encrypt: true });
   assert.equal(await taskDone(task), false);
-  await send('bob@swaraj.lab', 'QA encrypted delivery', 'This should decrypt for Bob.', { encrypt: 'fetch' });
+  await send('bob@mail.swaraj', 'QA encrypted delivery', 'This should decrypt for Bob.', { encrypt: 'fetch' });
   assert.equal(await taskDone(task), true);
   await readAsBob('QA encrypted delivery', 'This should decrypt for Bob.', true);
 });
@@ -270,7 +270,7 @@ test('cooperative Mail credits Alice only for Bob reading the designated message
 
   assert.equal(await taskDone('Have at least two users in the lab'), true);
   await step(2);
-  await send('bob@swaraj.lab', 'Plain exercise', 'The server can read this.');
+  await send('bob@mail.swaraj', 'Plain exercise', 'The server can read this.');
   await server();
   await app('mail').locator('.mail-reader').getByText('The server can read this.', { exact: true }).waitFor();
   assert.equal(await taskDone('Look at what the server sees'), true);
@@ -287,9 +287,9 @@ test('cooperative Mail credits Alice only for Bob reading the designated message
   assert.equal(await taskDone('Both users have a key pair'), true);
 
   await step(4);
-  await send('bob@swaraj.lab', 'Older signed mail', 'Not the signed exercise payload.', { sign: true });
-  await send('bob@swaraj.lab', 'Older encrypted mail', 'Not the exercise payload.', { encrypt: 'fetch' });
-  await send('bob@swaraj.lab', 'Encrypted exercise', 'The server cannot read this.', { encrypt: true });
+  await send('bob@mail.swaraj', 'Older signed mail', 'Not the signed exercise payload.', { sign: true });
+  await send('bob@mail.swaraj', 'Older encrypted mail', 'Not the exercise payload.', { encrypt: 'fetch' });
+  await send('bob@mail.swaraj', 'Encrypted exercise', 'The server cannot read this.', { encrypt: true });
   await server();
   await app('mail').locator('.mail-reader').getByText(/BEGIN PGP MESSAGE/).waitFor();
   assert.equal(await taskDone('See the encrypted mail on the server'), true);
@@ -297,7 +297,7 @@ test('cooperative Mail credits Alice only for Bob reading the designated message
   await step(5);
   await create('Charlie', true);
   await switchUser('Charlie');
-  await button('mail.swaraj.lab').click();
+  await button('mail.swaraj').click();
   await selectMail('Encrypted exercise');
   assert.equal(await button('Decrypt').count(), 0, 'a third user only sees server ciphertext');
   await switchUser('Alice');
@@ -325,9 +325,9 @@ test('cooperative Mail credits Alice only for Bob reading the designated message
   assert.equal(await taskDone(decryptTask), true);
 
   await step(6);
-  await send('charlie@swaraj.lab', 'Wrong signed recipient', 'This does not go to Bob.', { sign: true });
+  await send('charlie@mail.swaraj', 'Wrong signed recipient', 'This does not go to Bob.', { sign: true });
   assert.equal(await taskDone('Send a signed mail'), false);
-  await send('bob@swaraj.lab', 'Signed exercise', 'This is from Alice.', { sign: true });
+  await send('bob@mail.swaraj', 'Signed exercise', 'This is from Alice.', { sign: true });
   assert.equal(await taskDone(sigTask), false, 'the sender cannot verify on the receiver’s behalf');
   await switchUser('Bob');
   await selectMail('Signed exercise');
@@ -365,7 +365,7 @@ test('cooperative Mail also accepts an encrypted signature after Bob decrypts an
   await switchUser('Bob');
   await makeKey();
   await switchUser('Alice');
-  await send('bob@swaraj.lab', 'Encrypted signature', 'Private and signed.', { sign: true, encrypt: 'fetch' });
+  await send('bob@mail.swaraj', 'Encrypted signature', 'Private and signed.', { sign: true, encrypt: 'fetch' });
   await readAsBob('Encrypted signature', 'Private and signed.', true);
   await button('Get key & check').waitFor();
   await switchUser('Alice');

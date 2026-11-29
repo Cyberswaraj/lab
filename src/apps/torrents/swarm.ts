@@ -35,7 +35,7 @@ export const PEERS: PeerProfile[] = [
 /** The peer that answers a magnet link with forged metadata. */
 export const FAKE_META_PEER: PeerProfile = {
   id: "turbo",
-  name: "turbo-dl.xyz",
+  name: "turbo-dl.swaraj",
   addr: "192.0.2.200:1337",
   place: "unknown",
   client: "TurboDL 3.0",

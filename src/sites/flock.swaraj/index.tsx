@@ -11,7 +11,7 @@ import { LatestPage, NotFound, PeoplePage, ProfilePage, SearchPage, SettingsPage
 import "./flock.css";
 
 /*
- * flock.lab: a Nostr web client inside the lab browser. Same identity, relays and data as Chirp, laid out around
+ * flock.swaraj: a Nostr web client inside the lab browser. Same identity, relays and data as Chirp, laid out around
  * people and threads, with its own light look. Paths: / (people), /latest, /p/<npub>, /e/<note>, /search?q=, /settings.
  */
 
@@ -153,7 +153,7 @@ function Flock(props: SiteProps) {
 }
 
 const site: SiteManifest = {
-  host: "flock.lab",
+  host: "flock.swaraj",
   title: "Flock",
   favicon: <FlockMark size={16} />,
   component: Flock,

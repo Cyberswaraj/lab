@@ -7,9 +7,9 @@ import { nip19Decode, toPubkeyHex } from "../../nostr/nip19";
 import { compareNewest, subscribe } from "../../nostr/pool";
 import type { NostrFilter } from "../../os/types";
 
-/* flock.lab data: live subscriptions per page (recorded for advanced mode), follow list, threads (NIP-10). */
+/* flock.swaraj data: live subscriptions per page (recorded for advanced mode), follow list, threads (NIP-10). */
 
-export const CLIENT = "flock.lab";
+export const CLIENT = "flock.swaraj";
 
 /* ---------------- session state: advanced mode, filters of the current page, seen notes ---------------- */
 

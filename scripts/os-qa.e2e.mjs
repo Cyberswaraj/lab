@@ -203,13 +203,15 @@ qa('OS-3: Ctrl+L and Cmd+L select the mock address only inside Browser', async (
   await addressView.focus();
   await page.keyboard.press('Control+l');
   await assertSelected();
-  assert.match(await input.inputValue(), /start\.lab/);
-  await input.fill('pigeon.lab');
+  assert.match(await input.inputValue(), /start\.swaraj/);
+  await input.fill('pigeon.swaraj');
   await input.press('Meta+l');
   await assertSelected();
-  assert.equal(await input.inputValue(), 'pigeon.lab');
+  assert.equal(await input.inputValue(), 'pigeon.swaraj');
+  await input.fill('pigeon.lab/download?os=android#verify');
   await input.press('Enter');
-  await addressView.getByText('pigeon.lab').waitFor();
+  await addressView.getByText('pigeon.swaraj', { exact: true }).waitFor();
+  assert.equal(await addressView.locator('.browser-address-path').textContent(), '/download?os=android#verify');
   await addressView.focus();
   await page.keyboard.press('Meta+l');
   await assertSelected();
@@ -229,6 +231,7 @@ qa('N-8: first-run setup distinguishes local exercises from real relay traffic',
   await page.getByRole('heading', { name: 'Create your user' }).waitFor();
   const copy = await page.locator('.login-points').innerText();
   assert.match(copy, /Cryptography 101[^.]*stay[^.]*in this browser/i);
-  assert.match(copy, /Nostr 101[^.]*signed[^.]*real relays/i);
+  assert.match(copy, /Nostr 101[^.]*lab-hosted relays/i);
+  assert.match(copy, /If you add a real relay[^.]*store your signed actions/i);
   assert.doesNotMatch(copy, /nothing is sent anywhere/i);
 });

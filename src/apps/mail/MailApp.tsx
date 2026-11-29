@@ -219,7 +219,7 @@ function KeyCard({ me }: { me: Profile }) {
     setBusy(true);
     try {
       await createMyKey(me);
-      os.notify("Key pair created. Your public key is now on keys.lab.", { kind: "success" });
+      os.notify("Key pair created. Your public key is now on keys.swaraj.", { kind: "success" });
     } finally {
       setBusy(false);
     }
@@ -235,10 +235,10 @@ function KeyCard({ me }: { me: Profile }) {
             {shortFp(key.fingerprint)}
           </p>
           {isPublished(key, server) ? (
-            <p className="mail-keycard-ok">✓ Public key on keys.lab</p>
+            <p className="mail-keycard-ok">✓ Public key on keys.swaraj</p>
           ) : (
             <button className="mail-btn is-small" onClick={() => publishMyKey(me, key)}>
-              Publish to keys.lab
+              Publish to keys.swaraj
             </button>
           )}
           <p className="mail-keycard-sub">
@@ -313,7 +313,7 @@ function Compose({ me, draft, setDraft, onSent }: { me: Profile; draft: Draft; s
     setBusy("Fetching key…");
     try {
       await fetchFromServer(me, serverKey);
-      os.notify(`Imported ${serverKey.userId}'s public key from keys.lab`, { kind: "success" });
+      os.notify(`Imported ${serverKey.userId}'s public key from keys.swaraj`, { kind: "success" });
     } finally {
       setBusy(undefined);
     }
@@ -402,12 +402,12 @@ function Compose({ me, draft, setDraft, onSent }: { me: Profile; draft: Draft; s
               <span className="is-warn">
                 You don't have {who}'s public key yet. It is on the key server.{" "}
                 <button className="mail-btn is-small is-primary" onClick={fetchKey} disabled={!!busy}>
-                  Get it from keys.lab
+                  Get it from keys.swaraj
                 </button>
               </span>
             ) : (
               <span className="is-warn">
-                {who} has no public key on keys.lab yet, so you can't encrypt to them. {who} must log in, open Mail and click
+                {who} has no public key on keys.swaraj yet, so you can't encrypt to them. {who} must log in, open Mail and click
                 “Create my key pair”.
               </span>
             )
@@ -652,7 +652,7 @@ function SigBadge({ sig, me, onImported }: { sig: SigState; me: Profile; onImpor
       <SealIcon />
       <span>
         Signed by key <code>{formatFingerprint(sig.keyId)}</code>, but that public key is not in your keyring, so you can't check it yet.
-        {k ? ` keys.lab has it: ${k.userId}.` : " It is not on keys.lab either."}
+        {k ? ` keys.swaraj has it: ${k.userId}.` : " It is not on keys.swaraj either."}
       </span>
       {k && (
         <button className="mail-btn is-small is-primary" onClick={get} disabled={busy}>

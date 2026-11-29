@@ -5,10 +5,10 @@ import "./start.css";
 
 /** What each lab site is for (sites made by other workstreams fall back to their title). */
 const ABOUT: Record<string, string> = {
-  "seedhaven.lab": "Free and public files, shared as torrents.",
-  "pigeon.lab": "Pigeon Messenger: the official download page.",
-  "fastmirror.lab": "A third-party download mirror. Fast, they say.",
-  "keys.lab": "Key server: find and publish OpenPGP public keys.",
+  "seedhaven.swaraj": "Free and public files, shared as torrents.",
+  "pigeon.swaraj": "Pigeon Messenger: the official download page.",
+  "fastmirror.swaraj": "A third-party download mirror. Fast, they say.",
+  "keys.swaraj": "Key server: find and publish OpenPGP public keys.",
 };
 
 const favicon = (
@@ -20,7 +20,7 @@ const favicon = (
 function Start({ navigate }: SiteProps) {
   const [q, setQ] = useState("");
   const list = sites
-    .filter((s) => s.host !== "start.lab")
+    .filter((s) => s.host !== "start.swaraj")
     .sort((a, b) => (a.bookmark?.order ?? 99) - (b.bookmark?.order ?? 99) || a.host.localeCompare(b.host));
   return (
     <div className="start">
@@ -36,7 +36,7 @@ function Start({ navigate }: SiteProps) {
             if (q.trim()) navigate(q.trim());
           }}
         >
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a .lab address, like pigeon.lab" spellCheck={false} aria-label="Address" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a .swaraj address, like pigeon.swaraj" spellCheck={false} aria-label="Address" />
           <button type="submit">Go</button>
         </form>
 
@@ -60,7 +60,7 @@ function Start({ navigate }: SiteProps) {
 }
 
 const site: SiteManifest = {
-  host: "start.lab",
+  host: "start.swaraj",
   title: "Start",
   favicon,
   component: Start,
