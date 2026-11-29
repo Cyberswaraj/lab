@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const origin = 'http://127.0.0.1:3052';
+const origin = process.env.LAB_ORIGIN ?? 'http://127.0.0.1:3052';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core');
 
 test('compare routes, inspect observer evidence, and finish the Tor & Web Privacy lesson without outside requests', async () => {
