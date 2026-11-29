@@ -1,0 +1,28 @@
+.foss-workbench, .foss-builder {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.foss-builder { background: var(--surface); }
+.foss-workbench p, .foss-workbench h3 { margin: 0; }
+.foss-workbench label { display: block; }
+.foss-workbench textarea, .foss-workbench select {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.45rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+.foss-workbench code, .foss-workbench textarea, .foss-workbench pre { font-family: var(--mono); }
+.foss-workbench pre, .foss-workbench code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.foss-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.foss-digest { display: block; font-size: 0.8rem; }
+.foss-good { color: var(--ok); }
+.foss-bad { color: var(--bad); }
