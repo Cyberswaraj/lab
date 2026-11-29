@@ -99,9 +99,13 @@
 .wallet-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--highlight-soft); color: var(--highlight); font-family: var(--mono); font-size: 0.8rem; }
 .wallet-chip svg { width: 0.9rem; height: 0.9rem; }
 .wallet-demo-badge { padding: 0.15rem 0.55rem; border-radius: 999px; border: 1px dashed var(--line-strong); color: var(--text-muted); font-size: 0.75rem; }
-.wallet-balance { display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; }
-.wallet-balance span { font-size: 0.75rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; }
-.wallet-balance strong { font-family: var(--mono); font-size: 1.05rem; }
+.wallet-payments { display: grid; gap: .75rem; }
+.wallet-payments code { overflow-wrap: anywhere; }
+.wallet-payments details { margin-top: .6rem; }
+.wallet-payments summary { cursor: pointer; }
+.wallet-payment-balances { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.wallet-payment-balances span { color: var(--text-muted); }
+.wallet-payment-error { color: var(--bad); }
 .wallet-twins { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.5rem; background: var(--ok-soft); color: var(--ok); font-size: 0.88rem; }
 .wallet-twins svg { width: 1rem; height: 1rem; flex: none; }
 .wallet-tabs { padding: 0 1.5rem; border-bottom: 1px solid var(--line); }

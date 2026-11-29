@@ -1,0 +1,12 @@
+.bitcoin-node { height: 100%; overflow: auto; display: grid; align-content: start; gap: .8rem; padding: 1rem; }
+.bitcoin-node :is(h2, h3, h4, p) { margin: 0; }
+.bitcoin-node p { color: var(--text-muted); }
+.bitcoin-node-header, .bitcoin-node-id, .bitcoin-node-search { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.bitcoin-node-search { align-items: end; }
+.bitcoin-node-search label { flex: 1; min-width: 0; margin: 0; }
+.bitcoin-node code { overflow-wrap: anywhere; }
+.bitcoin-node-panel { min-width: 0; padding: .8rem; display: grid; gap: .45rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.bitcoin-node-panel :is(ol, ul) { margin: 0; padding-inline-start: 1.4rem; }
+.bitcoin-node details { border-top: 1px solid var(--line); padding: .4rem 0; }
+.bitcoin-node summary { cursor: pointer; }
+.bitcoin-node details[open] > :not(summary) { margin-top: .3rem; }

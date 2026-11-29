@@ -15,10 +15,11 @@ import { os, useProfile } from "../../os/api";
 import type { AppProps, Profile } from "../../os/types";
 import { Button, Callout, CopyButton, dialog, Hash, Icon, Tabs, TextArea, Input, Verdict, Select } from "../../os/ui/kit";
 import { BitcoinIcon } from "./icon";
+import { LabPayments } from "./LabPayments";
 import { sameWalletUsers, useWallet } from "./store";
 import { AddressText, PathExplainer, SeedPipeline, WordGrid } from "./widgets";
 
-type Tab = "addresses" | "pipeline" | "sign" | "words";
+type Tab = "addresses" | "pipeline" | "sign" | "words" | "payments";
 
 export function WalletApp({ setTitle }: AppProps) {
   const me = useProfile();
@@ -40,8 +41,8 @@ export function WalletApp({ setTitle }: AppProps) {
         </span>
         <h1>{me.name}'s Bitcoin wallet</h1>
         <p>
-          A real Bitcoin wallet, with no network and no money. It shows how <strong>12 ordinary words</strong> can be all the
-          secret you need.
+          Learn how <strong>12 ordinary words</strong> create Bitcoin keys, then try payments on a browser-only simulation.
+          No real coins or network. Never enter a real wallet's seed words.
         </p>
       </div>
       <div className="wallet-start-choices">
@@ -127,7 +128,7 @@ function CreateFlow({ me, onCancel }: { me: Profile; onCancel(): void }) {
             </div>
           </div>
           <WordGrid mnemonic={mnemonic} />
-          <p className="wallet-muted">In this lab it is fine to show them on the projector: this wallet will never hold anything.</p>
+          <p className="wallet-muted">Only show words you made for this lab. Lab payments have no value.</p>
           <footer className="wallet-flow-foot">
             <Button variant="primary" size="lg" onClick={() => setStep("check")} trailing={<Icon.arrowRight />}>
               I wrote them down
@@ -221,7 +222,7 @@ function RestoreFlow({ me, onCancel }: { me: Profile; onCancel(): void }) {
           Cancel
         </Button>
       </header>
-      <p className="wallet-muted">Type the words in order. You can also paste all 12 into the first box.</p>
+      <p className="wallet-muted">Use only words made for this lab, never a real seed. Type them in order or paste all 12 into the first box.</p>
       <datalist id="wallet-wordlist">
         {wordlist.map((w) => (
           <option key={w} value={w} />
@@ -297,10 +298,6 @@ function WalletHome({ me, mnemonic, restored }: { me: Profile; mnemonic: string;
             {restored && <span className="wallet-muted">restored from words</span>}
           </p>
         </div>
-        <div className="wallet-balance">
-          <span>Balance</span>
-          <strong>0.00000000 BTC</strong>
-        </div>
       </header>
       {twins.length > 0 && (
         <div className="wallet-twins">
@@ -317,6 +314,7 @@ function WalletHome({ me, mnemonic, restored }: { me: Profile; mnemonic: string;
           { id: "pipeline", label: "From words to address" },
           { id: "sign", label: "Sign a message" },
           { id: "words", label: "Seed words" },
+          { id: "payments", label: "Lab payments" },
         ]}
       />
       <div className="wallet-body">
@@ -324,6 +322,7 @@ function WalletHome({ me, mnemonic, restored }: { me: Profile; mnemonic: string;
         {tab === "pipeline" && <SeedPipeline mnemonic={mnemonic} />}
         {tab === "sign" && <SignTab keys={keys} />}
         {tab === "words" && <WordsTab me={me} keys={keys} />}
+        {tab === "payments" && <LabPayments publicKey={keys.addresses[0].publicKeyHex} profile={me.id} />}
       </div>
     </div>
   );
