@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const origin = 'http://127.0.0.1:3023';
+const origin = process.env.LAB_ORIGIN ?? 'http://127.0.0.1:3023';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core');
 
 test('bootstrap workbench: real artifacts, editable behavior, broken seed and recovery', async () => {
