@@ -68,6 +68,7 @@ try {
   await page.goto(origin);
   await page.getByPlaceholder('e.g. Priya').fill('QA Alpha');
   await button(page, 'Create user and start').click();
+  await button(page, 'Nostr 101').click();
   await pick();
   await openCloud();
   await cloud.getByLabel('Fictitious account name').fill('Practice Operator');

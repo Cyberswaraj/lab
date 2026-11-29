@@ -40,6 +40,7 @@ test('bootstrap workbench: real artifacts, editable behavior, broken seed and re
     await page.goto(origin);
     await page.getByPlaceholder('e.g. Priya').fill('Local Builder');
     await button('Create user and start').click();
+    await button('FOSS 101').click();
     await page.getByTitle('Choose a lesson').click();
     await page.locator('.kit-menu-item').filter({ hasText: 'Bootstrappable Builds' }).click();
     await button('Step 2: Build and run').click();

@@ -149,6 +149,7 @@ function TestStep() {
 const lesson: Lesson = {
   id: ID,
   course: "nostr-101",
+  apps: ["browser", "terminal", "inspector"],
   order: 9,
   title: "Host a Nostr relay",
   summary: "Practice VM, SSH, DNS and TLS setup; send a signed note through your browser-hosted relay.",
