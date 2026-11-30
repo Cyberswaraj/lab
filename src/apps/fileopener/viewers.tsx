@@ -60,14 +60,17 @@ export function HexViewer({ data }: FileViewerProps) {
 }
 
 export function ImageViewer({ path, data }: FileViewerProps) {
-  const url = useMemo(() => {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    // Created in the effect so its cleanup (also run by StrictMode's remount) never revokes a URL still in use.
     const mime = imageMime(path, data) ?? "application/octet-stream";
-    return URL.createObjectURL(new Blob([data as BlobPart], { type: mime }));
+    const next = URL.createObjectURL(new Blob([data as BlobPart], { type: mime }));
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
   }, [path, data]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
   return (
     <div className="fileopener-image">
-      <img src={url} alt={path.split("/").pop()} />
+      {url && <img src={url} alt={path.split("/").pop()} />}
     </div>
   );
 }
