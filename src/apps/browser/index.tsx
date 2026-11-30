@@ -4,6 +4,7 @@ import { siteByHost, sites } from "../../os/registry";
 import type { AppManifest, AppProps, Path, SiteManifest } from "../../os/types";
 import { activeWindowId, useWindows } from "../../os/windows";
 import { useDownloads, type DownloadItem } from "./downloads";
+import { Shield } from "./shield";
 import { displayUrl, HOME, parseUrl } from "./url";
 import "./browser.css";
 
@@ -211,6 +212,7 @@ function BrowserApp({ args, setTitle, windowId }: AppProps) {
             />
           )}
         </form>
+        <Shield onChanged={() => setNav((n) => ({ ...n, nonce: n.nonce + 1 }))} />
         <div className="browser-dl-wrap">
           <button
             key={flash}

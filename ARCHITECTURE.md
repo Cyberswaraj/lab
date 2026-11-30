@@ -35,6 +35,8 @@ src/
     events.ts               kinds, profile cache (kind 0), notes/replies/reactions/reposts, follow list (kind 3), matchFilter
     nip19.ts                npub/nsec/note/nprofile/nevent
     ui.tsx                  IdentitySetup, NeedsIdentity, RelayEditor, Json, EventJson (id/sig check), FrameLog, AdvancedToggle
+  privacy/                  Privacy 101 shared layer: AdNet tracker store (adnet.ts), EXIF read/strip (exif.ts),
+                            tracker hooks for sites (ui.tsx), lesson task checks (checks.ts)
   apps/<id>/index.tsx       default export AppManifest   (+ optional filetypes.tsx, commands.ts in the same dir)
   sites/<host>/index.tsx    default export SiteManifest  (host ends in .swaraj)
   commands/<name>.ts        default export CommandManifest | CommandManifest[]
