@@ -1,0 +1,25 @@
+/* bazaar.swaraj: a busy online shop. */
+.bazaar { min-height: 100%; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+.bazaar-head { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 2rem; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 0.85rem; color: var(--text-muted); }
+.bazaar-brand { font-size: 1.4rem; font-weight: 700; color: var(--text); text-decoration: none; letter-spacing: -0.03em; }
+.bazaar-brand span { color: var(--highlight); }
+.bazaar-home, .bazaar-product { width: 100%; max-width: 920px; margin: 0 auto; padding: 1.75rem 2rem; box-sizing: border-box; flex: 1; }
+.bazaar-home h1 { margin: 0 0 1rem; font-size: 1.4rem; }
+.bazaar-tile { display: flex; align-items: center; gap: 1rem; max-width: 26rem; padding: 0.8rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); text-decoration: none; }
+.bazaar-tile:hover { border-color: var(--highlight); }
+.bazaar-product { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; align-items: start; }
+.bazaar-cover { display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 3 / 4; border-radius: var(--radius-sm); background: linear-gradient(160deg, var(--accent), color-mix(in srgb, var(--accent) 30%, var(--bg))); color: var(--on-tone); font-family: var(--mono); font-weight: 700; letter-spacing: 0.15em; }
+.bazaar-cover small { letter-spacing: 0.3em; opacity: 0.85; }
+.bazaar-cover-small { width: 3.5rem; font-size: 0.45rem; }
+.bazaar-info h1 { margin: 0; font-size: 1.7rem; letter-spacing: -0.02em; }
+.bazaar-sub { margin: 0.25rem 0 1rem; color: var(--text-muted); }
+.bazaar-price { margin: 0; font-size: 2.2rem; font-weight: 700; font-family: var(--mono); }
+.bazaar-note { margin: 0.25rem 0 1rem; font-size: 0.8rem; color: var(--text-muted); }
+.bazaar-buy { font: inherit; font-weight: 600; padding: 0.6rem 1.4rem; border-radius: var(--radius-sm); border: 1px solid var(--highlight); background: var(--highlight); color: var(--on-tone); cursor: pointer; }
+.bazaar-xray { margin-top: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.bazaar-xray > button { width: 100%; text-align: left; font: inherit; font-size: 0.85rem; padding: 0.7rem 0.9rem; background: none; border: 0; color: var(--text); cursor: pointer; }
+.bazaar-xray-tag { font-family: var(--mono); font-size: 0.7rem; padding: 0.1rem 0.4rem; border-radius: 3px; background: var(--highlight-soft); color: var(--highlight); margin-right: 0.4rem; }
+.bazaar-xray > div { padding: 0 0.9rem 0.8rem; font-size: 0.88rem; }
+.bazaar-xray p { margin: 0 0 0.4rem; color: var(--text-muted); }
+.bazaar-xray ul { margin: 0; padding-left: 1.1rem; line-height: 1.6; }
+.bazaar-foot { padding: 0.8rem 2rem; font-size: 0.78rem; color: var(--text-muted); border-top: 1px solid var(--line); }

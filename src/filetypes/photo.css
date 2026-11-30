@@ -1,0 +1,11 @@
+/* JPEG photo viewer with its metadata. */
+.photo { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 19rem; overflow: hidden; }
+.photo .fileopener-image { min-height: 0; overflow: hidden; }
+.photo-meta { padding: 1rem 1.1rem; border-left: 1px solid var(--line); background: var(--surface); overflow: auto; display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.88rem; }
+.photo-meta h3 { margin: 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--highlight); }
+.photo-meta dl { margin: 0; display: grid; gap: 0.5rem; }
+.photo-meta dt { font-size: 0.75rem; color: var(--text-muted); }
+.photo-meta dd { margin: 0; font-family: var(--mono); font-size: 0.82rem; overflow-wrap: anywhere; }
+.photo-meta .is-loud dd { color: var(--accent); font-weight: 700; }
+.photo-meta p { margin: 0; }
+.photo-note { color: var(--text-muted); font-size: 0.8rem; line-height: 1.45; }

@@ -75,3 +75,16 @@
 .browser-error-sites small { color: var(--text-faint); font-size: 0.75rem; }
 .browser-primary { margin-top: 0.4rem; padding: 0.5rem 1.1rem; background: var(--accent); color: var(--on-accent); border: 0; border-radius: var(--radius-sm); font-weight: 600; }
 .browser-primary:hover { background: var(--accent-strong); }
+
+/* Privacy shield (tracker blocking, Privacy 101). */
+.browser-shield-wrap { position: relative; }
+.browser-shield.is-on { color: var(--ok); }
+.browser-shield-panel { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 50; width: 18rem; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.7rem; background: var(--surface-2); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 0.85rem; }
+.browser-shield-row { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
+.browser-shield-row input { margin-top: 0.2rem; accent-color: var(--ok); }
+.browser-shield-row span { display: flex; flex-direction: column; gap: 0.15rem; }
+.browser-shield-row small { color: var(--text-muted); }
+.browser-shield-clear { font: inherit; padding: 0.45rem 0.7rem; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); cursor: pointer; text-align: left; }
+.browser-shield-clear:hover { background: var(--surface-3); }
+.browser-shield-panel p { margin: 0; color: var(--text-muted); }
+.browser-shield-panel code { font-family: var(--mono); color: var(--highlight); }

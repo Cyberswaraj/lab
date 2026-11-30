@@ -47,6 +47,9 @@ relay is opt-in (see "Nostr 101" below).
 | `fastmirror.swaraj` | Third-party mirror of Pigeon whose files were tampered with (hash and signature checks fail). |
 | `keys.swaraj` | Key server: look up and download public keys of the lab profiles and the Pigeon developer. |
 | `flock.swaraj` | Web Nostr client; uses the same identity and relay list as the desktop and CLI clients. |
+| `askdoc.swaraj`, `gamezone.swaraj` | Ad-funded health Q&A and game news; every article loads the AdNet tracker (Privacy 101). |
+| `bazaar.swaraj` | Shop that prices a game from the visitor's AdNet profile, with a "Lab X-ray" of the rule. |
+| `adnet.swaraj` | The ad network's "your ad profile" page: interests, pain points, habits, and profiles kept after cookies are cleared. |
 
 Local mail uses `username@mail.swaraj`. The `.swaraj` sites, mail and tracker are simulated, not public services.
 
@@ -107,6 +110,24 @@ Lessons (course `nostr-101`):
 7. **From the command line**: the same data with `nostr req`, posting with `nostr post`.
 8. **Follows and many relays**: follow people (kind 3) in one client and see it in the others; people on other
    relays; why the follow list lives with you, not with an app.
+
+## Privacy 101
+
+Course `privacy-101`, adapted from the Cyberswaraj Privacy 101 talk (content only; the lab keeps its own design).
+Tracking and phones are simulated; photo metadata is real EXIF in a real JPEG.
+
+1. **Why privacy matters**: money, ownership, your mind, power; sourced news examples; quiz.
+2. **What a tracker learns**: read askdoc/gamezone articles, then see the AdNet profile (interests, pain points, habits).
+3. **Same game, different price**: bazaar.swaraj marks the price up from the profile; the browser's shield blocks
+   the tracker and clears cookies; AdNet still keeps the old profile.
+4. **Harden and switch** (Phone app): WhatsApp encrypted backup, Lockdown mode, Instagram app -> website, install
+   Signal/Proton Mail/Brave/FUTO Keyboard, Private DNS -> NextDNS; expert setups and resources.
+5. **Protest-ready phone and photos**: biometrics off, 2G off, airplane mode; send a photo from the phone's Gallery
+   to ~/Pictures, read its GPS/camera/owner in File Opener, save and verify a copy without metadata.
+6. **Your threat model**: privacy fatigue; tick what to protect and from whom, save ~/Documents/threat-model.txt.
+
+The Phone app emits `phone:state` (full state) on open and on every change, so tasks check the result, including
+settings changed before the step opened.
 
 ## Out of scope for the first version
 

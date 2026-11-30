@@ -6,6 +6,7 @@ export const courses = [
   { id: "bitcoin-101", title: "Bitcoin 101" },
   { id: "tor-101", title: "Tor & Web Privacy" },
   { id: "mesh-101", title: "Mesh & Off-grid Messaging" },
+  { id: "privacy-101", title: "Privacy 101" },
 ] as const;
 
 export const courseOf = (lesson: { course?: string }) => lesson.course ?? courses[0].id;

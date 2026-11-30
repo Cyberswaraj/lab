@@ -1,0 +1,20 @@
+/* gamezone.swaraj: loud game news site. */
+.gamezone { min-height: 100%; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+.gamezone-head { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 2rem; background: var(--surface); border-bottom: 2px solid var(--accent); }
+.gamezone-brand { font-family: var(--mono); font-weight: 700; font-size: 1.2rem; color: var(--text); text-decoration: none; letter-spacing: 0.08em; }
+.gamezone-brand span { color: var(--accent); }
+.gamezone-head nav { display: flex; gap: 1.25rem; }
+.gamezone-head nav a { color: var(--text-muted); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+.gamezone-head nav a:hover { color: var(--text); }
+.gamezone-home, .gamezone-layout { width: 100%; max-width: 920px; margin: 0 auto; padding: 1.75rem 2rem; box-sizing: border-box; flex: 1; }
+.gamezone-home { display: grid; gap: 0.75rem; align-content: start; }
+.gamezone-home h1, .gamezone-layout h1 { margin: 0.25rem 0 1rem; font-size: 1.6rem; letter-spacing: -0.02em; }
+.gamezone-card { display: flex; flex-direction: column; gap: 0.3rem; padding: 1rem; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); text-decoration: none; }
+.gamezone-kicker { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+.gamezone-layout { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 2rem; align-items: start; }
+.gamezone-layout p { line-height: 1.65; max-width: 60ch; }
+.gamezone-link { color: var(--highlight); font-weight: 600; text-decoration: none; }
+.gamezone-ad { display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem; border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-2); }
+.gamezone-ad small { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.gamezone-ad span { font-size: 0.85rem; color: var(--text-muted); }
+.gamezone-foot { padding: 0.8rem 2rem; font-size: 0.78rem; color: var(--text-muted); border-top: 1px solid var(--line); }

@@ -1,0 +1,18 @@
+/* adnet.swaraj: a slick ad-network dashboard. */
+.adnet { min-height: 100%; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+.adnet-head { display: flex; align-items: baseline; gap: 1rem; padding: 0.9rem 2rem; background: var(--surface); border-bottom: 1px solid var(--line); }
+.adnet-brand { font-weight: 700; font-size: 1.25rem; letter-spacing: -0.02em; color: var(--accent); }
+.adnet-muted { color: var(--text-muted); font-size: 0.85rem; }
+.adnet-main { width: 100%; max-width: 980px; margin: 0 auto; padding: 1.75rem 2rem; box-sizing: border-box; flex: 1; }
+.adnet-main h1 { margin: 0 0 0.4rem; font-size: 1.7rem; letter-spacing: -0.02em; }
+.adnet-id { margin: 0 0 1.25rem; color: var(--text-muted); }
+.adnet-id code { font-family: var(--mono); color: var(--highlight); }
+.adnet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.adnet-card { padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.adnet-card h2 { margin: 0 0 0.25rem; font-size: 1rem; }
+.adnet-card ul { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.adnet-card li { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.5rem 0.6rem; border-radius: var(--radius-sm); background: var(--surface-2); }
+.adnet-card li span { font-size: 0.75rem; color: var(--text-muted); }
+.adnet-empty { margin: 0.75rem 0 0; color: var(--text-muted); font-style: italic; }
+.adnet-kept { margin: 1.25rem 0 0; padding: 0.8rem 1rem; border-left: 3px solid var(--highlight); background: var(--surface); font-size: 0.9rem; }
+.adnet-foot { padding: 0.8rem 2rem; font-size: 0.78rem; color: var(--text-muted); border-top: 1px solid var(--line); }
