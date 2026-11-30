@@ -55,8 +55,9 @@ Local mail uses `username@mail.swaraj`. The `.swaraj` sites, mail and tracker ar
 
 ## Courses
 
-The Lessons app groups lessons into courses (`src/os/courses.ts`): **Cryptography 101** (lessons 1-11 below)
-and **Nostr 101**. The same OS, apps and users serve both.
+The Lessons app groups lessons into courses (`src/os/courses.ts`), in this order: **Privacy 101** (the first course),
+**Cryptography 101** (lessons 1-11 below), Nostr 101, FOSS 101, Bitcoin 101, Tor & Web Privacy, and Mesh &
+Off-grid Messaging. Lessons without a `course` belong to Cryptography 101. The same OS, apps and users serve all of them.
 
 ## Lessons: Cryptography 101
 
@@ -113,7 +114,7 @@ Lessons (course `nostr-101`):
 
 ## Privacy 101
 
-Course `privacy-101`, adapted from the Cyberswaraj Privacy 101 talk (content only; the lab keeps its own design).
+Course `privacy-101`, the first course in the Lessons app, adapted from the Cyberswaraj Privacy 101 talk (content only; the lab keeps its own design).
 Tracking and phones are simulated; photo metadata is real EXIF in a real JPEG.
 
 1. **Why privacy matters**: money, ownership, your mind, power; sourced news examples; quiz.
